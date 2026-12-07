@@ -212,6 +212,21 @@ test('a specific non-scene UI does not ask who it is for', () => {
     render: { choice: 'sandboxed_react', probabilities: { sandboxed_react: 0.7, registry: 0.2, graphics_scene: 0.1 } },
   }));
   assert.equal(vague.kind === 'ask' && vague.slot, 'audience');
+  // Live g11/g12: concrete_ui, specificity under 1.4, high miss_data. Route, do not ask.
+  const bakery = routeToolbox(base({
+    render: { choice: 'sandboxed_react', probabilities: { sandboxed_react: 0.7, registry: 0.2, graphics_scene: 0.1 } },
+    specificity: { score: 1.3 },
+    miss_data: { noul: 0.93 },
+    miss_audience: { noul: 0.4 },
+  }));
+  assert.equal(bakery.kind, 'route');
+  if (bakery.kind === 'route') assert.equal(bakery.renderMode, 'sandboxed_react');
+  const locator = routeToolbox(base({
+    render: { choice: 'sandboxed_react', probabilities: { sandboxed_react: 0.74, registry: 0.16, graphics_scene: 0.1 } },
+    specificity: { score: 1.38 },
+    miss_data: { noul: 0.91 },
+  }));
+  assert.equal(locator.kind, 'route');
 });
 
 test('explain names the real reason for an ask', () => {

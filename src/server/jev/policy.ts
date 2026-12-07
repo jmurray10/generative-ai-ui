@@ -130,17 +130,18 @@ export function routeToolbox(answers: Answers | null | undefined, error?: unknow
   if (concreteUi) evidence.concrete_ui = 1;
 
   if (!ctx.answered) {
-    if (answers.specificity.score < t.MARGIN) {
+    // A prompt that already names the screen and what it shows (specificity at
+    // least UI_SPECIFIC) and has a confident non-scene lane is ready to build.
+    // Asking where the data comes from was the g11/g12 miss: both sat under the
+    // 1.4 cutoff with a high miss_data score. Vague prompts stay below the floor.
+    if (!concreteUi && answers.specificity.score < t.MARGIN) {
       const missing: [MissingSlot, number][] = [
         ['audience', answers.miss_audience.noul],
         ['data_source', answers.miss_data.noul],
         ['primary_action', answers.miss_action.noul],
       ];
-      const pool = concreteUi ? missing.filter(([slot]) => slot !== 'audience') : missing;
-      if (pool.length) {
-        const [slot, p] = pool.reduce((best, cur) => (cur[1] > best[1] ? cur : best));
-        if (p >= t.MISSING) return { kind: 'ask', slot, prompt: ASK[slot], evidence };
-      }
+      const [slot, p] = missing.reduce((best, cur) => (cur[1] > best[1] ? cur : best));
+      if (p >= t.MISSING) return { kind: 'ask', slot, prompt: ASK[slot], evidence };
     }
     if (designUnclear && !concreteUi) return { kind: 'ask', slot: 'audience', prompt: ASK.audience, evidence };
   } else if (designP < t.PICK_AFTER) {

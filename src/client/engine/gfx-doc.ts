@@ -13,6 +13,7 @@ const THREE_URL = 'https://esm.sh/three@0.160.0';
 export interface GfxDocOptions {
   gfxOrigin?: string;
   recipe?: string;
+  seed?: number;
 }
 
 const escScript = (code: string): string => JSON.stringify(code).replace(/<\//g, '<\\/');
@@ -40,6 +41,7 @@ export function rewriteGfxImport(code: string, blobUrl: string): string {
 export function buildGfxDoc(code: string, opts: GfxDocOptions = {}, shim = ''): string {
   const origin = sanitizeGfxOrigin(opts.gfxOrigin) ?? '';
   const recipe: SceneRecipe | '' = isSceneRecipe(opts.recipe) ? opts.recipe : '';
+  const seed = typeof opts.seed === 'number' && Number.isFinite(opts.seed) ? (opts.seed >>> 0) : 1;
   const policy = artifactCsp(origin || undefined);
   const importMap = JSON.stringify({ imports: moduleImports() });
   const mount = "\n;import { createRoot as __cr } from 'react-dom/client';\n__cr(document.getElementById('root')).render(<App/>);";
@@ -48,6 +50,7 @@ export function buildGfxDoc(code: string, opts: GfxDocOptions = {}, shim = ''): 
     'var _kitUrl=URL.createObjectURL(new Blob([_kit],{type:"text/javascript"}));' +
     'window.__GFX_ORIGIN__=' + JSON.stringify(origin) + ';' +
     'window.__GFX_RECIPE__=' + JSON.stringify(recipe) + ';' +
+    'window.__GFX_SEED__=' + JSON.stringify(seed) + ';' +
     'function _swap(s){var q=JSON.stringify(_kitUrl);return String(s).split("\\"genui/gfx\\"").join(q).split("\'genui/gfx\'").join(q);}' +
     'try{var _src=_swap(' + escScript(code) + ');var _full=_src+' + JSON.stringify(mount) + ';' +
     'var _out=Babel.transform(_full,{presets:[["react",{runtime:"automatic"}]],filename:"app.jsx"}).code;' +

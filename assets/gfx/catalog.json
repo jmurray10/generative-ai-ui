@@ -1,69 +1,21 @@
 {
-  "note": "Curated CC0 catalog. Binaries are not in git. node scripts/gfx-fetch.mjs downloads them into assets/gfx/models and checks each zip's license text and sha256. The kit ids must match this file.",
-  "packs": [
-    {
-      "id": "kenney-city-kit-commercial",
-      "kenney": "assets/city-kit-commercial",
-      "sha256": "f8b09b081c2bb88bcc126e2dec1cb40fd0dad7e7e591b6c26aaefe96fb35276b",
-      "license": "CC0-1.0",
-      "credit": "Kenney (kenney.nl), City Kit (Commercial) 2.1",
-      "source": "https://kenney.nl/assets/city-kit-commercial"
-    },
-    {
-      "id": "kenney-car-kit",
-      "kenney": "assets/car-kit",
-      "sha256": "fac7dacac5c7874348cf19729af3ef205f3d366493edaf0a827d93f4fdf3d0c4",
-      "license": "CC0-1.0",
-      "credit": "Kenney (kenney.nl), Car Kit 3.1",
-      "source": "https://kenney.nl/assets/car-kit"
-    },
-    {
-      "id": "kenney-city-kit-roads",
-      "kenney": "assets/city-kit-roads",
-      "sha256": "374a4552115cbd11b4ec5c930ee31a533562dc78a09af249a655d03f7ea3b959",
-      "license": "CC0-1.0",
-      "credit": "Kenney (kenney.nl), City Kit (Roads) 2.2",
-      "source": "https://kenney.nl/assets/city-kit-roads"
-    },
-    {
-      "id": "kenney-nature-kit",
-      "kenney": "assets/nature-kit",
-      "sha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
-      "license": "CC0-1.0",
-      "credit": "Kenney (kenney.nl), Nature Kit 2.1",
-      "source": "https://kenney.nl/assets/nature-kit"
-    },
-    {
-      "id": "kenney-blocky-characters",
-      "kenney": "assets/blocky-characters",
-      "sha256": "5e123859aa0c1598342b600c6db197024a1d63eb9ec531398b310725f589887e",
-      "license": "CC0-1.0",
-      "credit": "Kenney (kenney.nl), Blocky Characters 2.0",
-      "source": "https://kenney.nl/assets/blocky-characters"
-    }
-  ],
+  "note": "Photoreal CC0 catalog for the graphics lane. Binaries are not in git. node scripts/gfx-fetch.mjs downloads 1k files and checks the pinned hashes. The kit ids must match this file. Glass is a physical material in the kit, not a texture.",
+  "resolution": "1k",
   "assets": [
-    { "id": "building_a", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-a.glb", "file": "models/city/building-a.glb", "textureFrom": "Models/GLB format/Textures/colormap.png", "textureTo": "models/city/Textures/colormap.png" },
-    { "id": "building_b", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-b.glb", "file": "models/city/building-b.glb" },
-    { "id": "building_c", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-c.glb", "file": "models/city/building-c.glb" },
-    { "id": "building_d", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-d.glb", "file": "models/city/building-d.glb" },
-    { "id": "building_e", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-e.glb", "file": "models/city/building-e.glb" },
-    { "id": "building_f", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-f.glb", "file": "models/city/building-f.glb" },
-    { "id": "skyscraper_a", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-skyscraper-a.glb", "file": "models/city/building-skyscraper-a.glb" },
-    { "id": "skyscraper_b", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-skyscraper-b.glb", "file": "models/city/building-skyscraper-b.glb" },
-    { "id": "awning", "role": "prop", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/detail-awning.glb", "file": "models/city/detail-awning.glb" },
-    { "id": "sedan", "role": "vehicle", "pack": "kenney-car-kit", "zipPath": "Models/GLB format/sedan.glb", "file": "models/cars/sedan.glb", "textureFrom": "Models/GLB format/Textures/colormap.png", "textureTo": "models/cars/Textures/colormap.png" },
-    { "id": "taxi", "role": "vehicle", "pack": "kenney-car-kit", "zipPath": "Models/GLB format/taxi.glb", "file": "models/cars/taxi.glb" },
-    { "id": "van", "role": "vehicle", "pack": "kenney-car-kit", "zipPath": "Models/GLB format/van.glb", "file": "models/cars/van.glb" },
-    { "id": "police", "role": "vehicle", "pack": "kenney-car-kit", "zipPath": "Models/GLB format/police.glb", "file": "models/cars/police.glb" },
-    { "id": "streetlight", "role": "prop", "pack": "kenney-city-kit-roads", "zipPath": "Models/GLB format/light-square.glb", "file": "models/roads/light-square.glb", "textureFrom": "Models/GLB format/Textures/colormap.png", "textureTo": "models/roads/Textures/colormap.png" },
-    { "id": "traffic_light", "role": "prop", "pack": "kenney-city-kit-roads", "zipPath": "Models/GLB format/traffic-light.glb", "file": "models/roads/traffic-light.glb" },
-    { "id": "sign_stop", "role": "prop", "pack": "kenney-city-kit-roads", "zipPath": "Models/GLB format/road-sign-stop.glb", "file": "models/roads/road-sign-stop.glb" },
-    { "id": "sign_street", "role": "prop", "pack": "kenney-city-kit-roads", "zipPath": "Models/GLB format/road-sign-street.glb", "file": "models/roads/road-sign-street.glb" },
-    { "id": "tree_oak", "role": "tree", "pack": "kenney-nature-kit", "zipPath": "Models/GLTF format/tree_oak.glb", "file": "models/nature/tree_oak.glb" },
-    { "id": "tree_pine", "role": "tree", "pack": "kenney-nature-kit", "zipPath": "Models/GLTF format/tree_pineDefaultA.glb", "file": "models/nature/tree_pineDefaultA.glb" },
-    { "id": "tree_default", "role": "tree", "pack": "kenney-nature-kit", "zipPath": "Models/GLTF format/tree_default.glb", "file": "models/nature/tree_default.glb" },
-    { "id": "person_a", "role": "person", "pack": "kenney-blocky-characters", "zipPath": "Models/GLB format/character-a.glb", "file": "models/people/character-a.glb", "textureFrom": "Models/GLB format/Textures/texture-a.png", "textureTo": "models/people/Textures/texture-a.png" },
-    { "id": "person_b", "role": "person", "pack": "kenney-blocky-characters", "zipPath": "Models/GLB format/character-b.glb", "file": "models/people/character-b.glb", "textureFrom": "Models/GLB format/Textures/texture-b.png", "textureTo": "models/people/Textures/texture-b.png" }
+    { "id": "street_lamp", "role": "prop", "kind": "model", "polyhaven": "street_lamp_01", "gltfMd5": "d29d1fc30bbdad99a58371754f144e65", "file": "models/street_lamp/model.gltf", "license": "CC0-1.0", "credit": "Poly Haven, Street Lamp 01, Josh Dean", "page": "https://polyhaven.com/a/street_lamp_01" },
+    { "id": "barrel", "role": "prop", "kind": "model", "polyhaven": "Barrel_01", "gltfMd5": "45c109401126ea3e5df2fe2c6b6f6d39", "file": "models/barrel/model.gltf", "license": "CC0-1.0", "credit": "Poly Haven, Barrel 01", "page": "https://polyhaven.com/a/Barrel_01" },
+    { "id": "wine_barrel", "role": "prop", "kind": "model", "polyhaven": "wine_barrel_01", "gltfMd5": "5397e6d959dd3ef20d1fc14436d0eb70", "file": "models/wine_barrel/model.gltf", "license": "CC0-1.0", "credit": "Poly Haven, Wine Barrel 01", "page": "https://polyhaven.com/a/wine_barrel_01" },
+    { "id": "crate", "role": "prop", "kind": "model", "polyhaven": "wooden_crate_01", "gltfMd5": "33df4d2ae00186d4b64e878466c9e22e", "file": "models/crate/model.gltf", "license": "CC0-1.0", "credit": "Poly Haven, Wooden Crate 01", "page": "https://polyhaven.com/a/wooden_crate_01" },
+    { "id": "utility_box", "role": "prop", "kind": "model", "polyhaven": "utility_box_01", "gltfMd5": "a9154d210827ea508c59cb5917ca1d0f", "file": "models/utility_box/model.gltf", "license": "CC0-1.0", "credit": "Poly Haven, Utility Box 01", "page": "https://polyhaven.com/a/utility_box_01" },
+    { "id": "bench", "role": "prop", "kind": "model", "polyhaven": "painted_wooden_bench", "gltfMd5": "784a49250144aa5299a93c1f3b6968d7", "file": "models/bench/model.gltf", "license": "CC0-1.0", "credit": "Poly Haven, Painted Wooden Bench", "page": "https://polyhaven.com/a/painted_wooden_bench" },
+    { "id": "barrier", "role": "prop", "kind": "model", "polyhaven": "concrete_road_barrier", "gltfMd5": "6d6feaf068f434e8dc163a1a9d983f4a", "file": "models/barrier/model.gltf", "license": "CC0-1.0", "credit": "Poly Haven, Concrete Road Barrier", "page": "https://polyhaven.com/a/concrete_road_barrier" },
+    { "id": "covered_car", "role": "vehicle", "kind": "model", "polyhaven": "covered_car", "gltfMd5": "c38cd2ddf3fe2abe7ed8df2fd6020b84", "file": "models/covered_car/model.gltf", "license": "CC0-1.0", "credit": "Poly Haven, Covered Car", "page": "https://polyhaven.com/a/covered_car" },
+    { "id": "hydrant", "role": "prop", "kind": "model", "polyhaven": "fire_hydrant", "gltfMd5": "85c3205fe0cdb2b23390ee1205d035c3", "file": "models/hydrant/model.gltf", "license": "CC0-1.0", "credit": "Poly Haven, Fire Hydrant, Goncalo Felicio", "page": "https://polyhaven.com/a/fire_hydrant" },
+    { "id": "shutter", "role": "prop", "kind": "model", "polyhaven": "rollershutter_window_01", "gltfMd5": "5228a7253b40de720ad8247757d218f1", "file": "models/shutter/model.gltf", "license": "CC0-1.0", "credit": "Poly Haven, Rollershutter Window 01", "page": "https://polyhaven.com/a/rollershutter_window_01" },
+    { "id": "asphalt", "kind": "material", "ambientcg": "Asphalt031", "sha256": "f98114b8fb083fc65925c3b4568b131e37c9a23357d432a16e59676dbc69f964", "license": "CC0-1.0", "credit": "ambientCG, Asphalt031", "page": "https://ambientcg.com/a/Asphalt031" },
+    { "id": "brick", "kind": "material", "ambientcg": "Bricks097", "sha256": "97b5df360161e48bcfed609aef361e8115b680ddc0aea4ad9321d4b00e222ad0", "license": "CC0-1.0", "credit": "ambientCG, Bricks097", "page": "https://ambientcg.com/a/Bricks097" },
+    { "id": "concrete", "kind": "material", "ambientcg": "Concrete034", "sha256": "5839d284d94ffb8d2a56df742ec522b13dd311c52dbd42b8fd33f0409ceedb81", "license": "CC0-1.0", "credit": "ambientCG, Concrete034", "page": "https://ambientcg.com/a/Concrete034" },
+    { "id": "metal", "kind": "material", "ambientcg": "Metal049A", "sha256": "4f6a79e535261ab55cc6feefed0037124885720ce7b781fc2efa3fa22792af42", "license": "CC0-1.0", "credit": "ambientCG, Metal049A", "page": "https://ambientcg.com/a/Metal049A" },
+    { "id": "facade", "kind": "material", "ambientcg": "Facade021A", "sha256": "a428846f4f2716b46d9ebce7ddf5273d3a9729ddb1950daff55523f924efb4d7", "license": "CC0-1.0", "credit": "ambientCG, Facade021A", "page": "https://ambientcg.com/a/Facade021A" }
   ]
 }

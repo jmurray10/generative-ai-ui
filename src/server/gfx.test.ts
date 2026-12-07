@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { critiqueFrame } from './critique.ts';
-import { gfxOriginFromEnv, recipeFromRawSpec, sampleSceneSpec, specFromScenePayload, stampGraphicsProfile } from './gfx-stamp.ts';
+import { gfxOriginFromEnv, promptSeed, recipeFromRawSpec, sampleSceneSpec, specFromScenePayload, stampGraphicsProfile } from './gfx-stamp.ts';
 import { judgeLuma, sanitizeGfxOrigin } from '../shared/gfx.ts';
 import { validateSpec } from './validate.ts';
 
@@ -24,8 +24,13 @@ test('stampGraphicsProfile adds the profile only on ReactArtifact and only the e
   assert.equal(props.profile, 'gfx');
   assert.equal(props.recipe, 'landscape');
   assert.equal(props.gfxOrigin, undefined);
-  const withOrigin = stampGraphicsProfile(spec, { recipe: 'city_street', gfxOrigin: 'https://gfx.example' });
+  const withOrigin = stampGraphicsProfile(spec, { recipe: 'city_street', gfxOrigin: 'https://gfx.example', seed: promptSeed('golden hour downtown') });
   assert.equal((withOrigin.tree[0].props as { gfxOrigin?: string }).gfxOrigin, 'https://gfx.example');
+  const seeded = withOrigin.tree[0].props as { seed?: number };
+  assert.equal(typeof seeded.seed, 'number');
+  assert.notEqual(promptSeed('golden hour downtown'), promptSeed('rainy side street at noon'));
+  const stripped = validateSpec(withOrigin);
+  assert.equal((stripped.spec.tree[0].props as { seed?: number }).seed, undefined);
 });
 
 test('specFromScenePayload wraps one artifact and drops a model-supplied origin', () => {

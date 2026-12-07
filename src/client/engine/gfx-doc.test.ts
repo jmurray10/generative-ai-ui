@@ -52,8 +52,9 @@ test('the inlined kit matches kit.js and the import rewrite is quote-safe', () =
 
 test('the kit catalog ids match catalog.json', () => {
   const js = readFileSync(fileURLToPath(new URL('./gfx/kit.js', import.meta.url)), 'utf8');
-  const catalog = JSON.parse(readFileSync(fileURLToPath(new URL('../../../assets/gfx/catalog.json', import.meta.url)), 'utf8')) as { assets: { id: string; file: string }[] };
+  const catalog = JSON.parse(readFileSync(fileURLToPath(new URL('../../../assets/gfx/catalog.json', import.meta.url)), 'utf8')) as { assets: { id: string; file?: string }[] };
   for (const asset of catalog.assets) {
-    assert.match(js, new RegExp(`${asset.id}: \\{ file: '${asset.file}'`));
+    if (asset.file) assert.match(js, new RegExp(`${asset.id}: \\{ file: '${asset.file}'`));
+    else assert.match(js, new RegExp(`'${asset.id}'`));
   }
 });

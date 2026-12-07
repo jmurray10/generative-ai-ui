@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { createStage } from 'genui/gfx';
 
-// Sample city built from the CC0 catalog (Kenney), not from boxes.
+// Sample city: procedural PBR facades plus the photoscanned CC0 catalog.
 // Requires GFX_ORIGIN to be serving assets/gfx (scripts/gfx-fetch.mjs, scripts/gfx-static.mjs).
 export default function App() {
   const ref = useRef(null);

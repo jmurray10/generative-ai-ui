@@ -15,6 +15,7 @@ scripts/screens/
 
 # CC0 catalog binaries. Rebuild with: node scripts/gfx-fetch.mjs
 assets/gfx/models/
+assets/gfx/materials/
 assets/gfx/cache/
 .playwright-mcp/
 

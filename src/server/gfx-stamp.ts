@@ -15,7 +15,14 @@ export function gfxOriginFromEnv(env: NodeJS.ProcessEnv = process.env): string |
   return sanitizeGfxOrigin(env.GFX_ORIGIN);
 }
 
-export function stampGraphicsProfile(spec: UISpec, opts: { recipe: SceneRecipe; gfxOrigin?: string }): UISpec {
+/** Stable non-negative seed from the prompt so two phrasings do not share one street. */
+export function promptSeed(prompt: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < prompt.length; i++) h = Math.imul(h ^ prompt.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+export function stampGraphicsProfile(spec: UISpec, opts: { recipe: SceneRecipe; gfxOrigin?: string; seed?: number }): UISpec {
   const origin = sanitizeGfxOrigin(opts.gfxOrigin);
   const recipe = isSceneRecipe(opts.recipe) ? opts.recipe : 'abstract_shader';
   const walk = (node: UINode): UINode => {
@@ -31,6 +38,7 @@ export function stampGraphicsProfile(spec: UISpec, opts: { recipe: SceneRecipe; 
         ...(node.props ?? {}),
         profile: 'gfx',
         recipe,
+        seed: typeof opts.seed === 'number' && Number.isFinite(opts.seed) ? (opts.seed >>> 0) : 1,
         height,
         ...(origin ? { gfxOrigin: origin } : {}),
       },

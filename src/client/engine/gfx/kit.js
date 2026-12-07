@@ -57,30 +57,19 @@ const MODELS = { suzi: 'suzi', bunny: 'bunny' };
  * A hard cap keeps a street from turning into an unbounded draw list.
  */
 const CATALOG = {
-  building_a: { file: 'models/city/building-a.glb', role: 'building' },
-  building_b: { file: 'models/city/building-b.glb', role: 'building' },
-  building_c: { file: 'models/city/building-c.glb', role: 'building' },
-  building_d: { file: 'models/city/building-d.glb', role: 'building' },
-  building_e: { file: 'models/city/building-e.glb', role: 'building' },
-  building_f: { file: 'models/city/building-f.glb', role: 'building' },
-  skyscraper_a: { file: 'models/city/building-skyscraper-a.glb', role: 'building' },
-  skyscraper_b: { file: 'models/city/building-skyscraper-b.glb', role: 'building' },
-  awning: { file: 'models/city/detail-awning.glb', role: 'prop' },
-  sedan: { file: 'models/cars/sedan.glb', role: 'vehicle' },
-  taxi: { file: 'models/cars/taxi.glb', role: 'vehicle' },
-  van: { file: 'models/cars/van.glb', role: 'vehicle' },
-  police: { file: 'models/cars/police.glb', role: 'vehicle' },
-  streetlight: { file: 'models/roads/light-square.glb', role: 'prop' },
-  traffic_light: { file: 'models/roads/traffic-light.glb', role: 'prop' },
-  sign_stop: { file: 'models/roads/road-sign-stop.glb', role: 'prop' },
-  sign_street: { file: 'models/roads/road-sign-street.glb', role: 'prop' },
-  tree_oak: { file: 'models/nature/tree_oak.glb', role: 'tree' },
-  tree_pine: { file: 'models/nature/tree_pineDefaultA.glb', role: 'tree' },
-  tree_default: { file: 'models/nature/tree_default.glb', role: 'tree' },
-  person_a: { file: 'models/people/character-a.glb', role: 'person' },
-  person_b: { file: 'models/people/character-b.glb', role: 'person' },
+  street_lamp: { file: 'models/street_lamp/model.gltf', role: 'prop' },
+  barrel: { file: 'models/barrel/model.gltf', role: 'prop' },
+  wine_barrel: { file: 'models/wine_barrel/model.gltf', role: 'prop' },
+  crate: { file: 'models/crate/model.gltf', role: 'prop' },
+  utility_box: { file: 'models/utility_box/model.gltf', role: 'prop' },
+  bench: { file: 'models/bench/model.gltf', role: 'prop' },
+  barrier: { file: 'models/barrier/model.gltf', role: 'prop' },
+  covered_car: { file: 'models/covered_car/model.gltf', role: 'vehicle' },
+  hydrant: { file: 'models/hydrant/model.gltf', role: 'prop' },
+  shutter: { file: 'models/shutter/model.gltf', role: 'prop' },
 };
-const ROLE_HEIGHT = { building: 9, vehicle: 1.55, tree: 4.5, prop: 3.2, person: 1.75 };
+const ROLE_HEIGHT = { building: 0, vehicle: 0, prop: 0, person: 0 };
+const PBR = ['asphalt', 'brick', 'concrete', 'metal', 'facade'];
 const CATALOG_BUDGET = 48;
 const catalogTemplates = new Map();
 
@@ -97,8 +86,96 @@ function loadGltf(url) {
   });
 }
 
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const pbrCache = new Map();
+
+function loadTexture(url, colorSpace) {
+  return new Promise((resolve, reject) => {
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin('anonymous');
+    loader.load(url, (tex) => {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = colorSpace;
+      resolve(tex);
+    }, undefined, reject);
+  });
+}
+
+async function pbrMaterial(name, repeat) {
+  const key = name + ':' + (repeat ? repeat.join('x') : '1');
+  if (pbrCache.has(key)) return pbrCache.get(key);
+  const base = gfxOrigin() + '/materials/' + name + '/';
+  const map = await loadTexture(base + 'diff.jpg', THREE.SRGBColorSpace);
+  const normal = await loadTexture(base + 'normal.jpg', THREE.LinearSRGBColorSpace);
+  const rough = await loadTexture(base + 'rough.jpg', THREE.LinearSRGBColorSpace);
+  const rep = repeat || [1, 1];
+  map.repeat.set(rep[0], rep[1]);
+  normal.repeat.set(rep[0], rep[1]);
+  rough.repeat.set(rep[0], rep[1]);
+  const aniso = current && current.renderer ? current.renderer.capabilities.getMaxAnisotropy() : 4;
+  map.anisotropy = aniso;
+  normal.anisotropy = aniso;
+  rough.anisotropy = aniso;
+  const mat = new THREE.MeshStandardMaterial({
+    map,
+    normalMap: normal,
+    roughnessMap: rough,
+    roughness: 1,
+    metalness: name === 'metal' ? 0.9 : 0.02,
+  });
+  pbrCache.set(key, mat);
+  return mat;
+}
+
+function facadeBlock(shell, glass, w, d, h, floors) {
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), shell);
+  body.position.y = h / 2;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  body.userData.gfxCatalog = 'facade';
+  group.add(body);
+  const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.35, 0.28, d + 0.35), shell);
+  cornice.position.y = h - 0.08;
+  cornice.castShadow = true;
+  cornice.userData.gfxCatalog = 'facade';
+  group.add(cornice);
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 0.15, 0.18, d + 0.2), shell);
+  sill.position.y = 0.15;
+  sill.userData.gfxCatalog = 'facade';
+  group.add(sill);
+  const cols = Math.max(2, Math.round(w / 1.6));
+  const rows = Math.max(2, floors);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 1.35), glass);
+      const x = -w / 2 + ((col + 0.5) * w) / cols;
+      const y = 1.35 + row * ((h - 2.2) / rows);
+      win.position.set(x, y, d / 2 + 0.08);
+      win.userData.gfxCatalog = 'facade';
+      group.add(win);
+      const reveal = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.28, 0.08), shell);
+      reveal.position.set(x, y, d / 2 + 0.01);
+      reveal.userData.gfxCatalog = 'facade';
+      group.add(reveal);
+    }
+  }
+  return group;
+}
+
 const RECIPE = {
-  city_street: { hdri: 'venice_sunset', post: 'cinematic', fog: 0.012, fogColor: '#1a140f', eye: [0, 1.65, 10], look: [0, 1.4, -6] },
+  city_street: { hdri: 'venice_sunset', post: 'cinematic', fog: 0, fogColor: '#c9d3dc', eye: [0, 1.7, 8], look: [0, 3.2, -28] },
   landscape: { hdri: 'sunset', post: 'clean', fog: 0.008, fogColor: '#c4b19a', eye: [0, 8, 18], look: [0, 2, 0] },
   product_hero: { hdri: 'studio', post: 'clean', fog: 0, fogColor: '#111111', eye: [1.6, 1.1, 2.4], look: [0, 0.6, 0] },
   interior: { hdri: 'apartment', post: 'cinematic', fog: 0.02, fogColor: '#161410', eye: [0, 1.6, 4], look: [0, 1.4, -1] },
@@ -436,6 +513,7 @@ export async function createStage(canvas, options) {
   const recipe = RECIPE[recipeName];
   // The renderer creates the context so preserveDrawingBuffer is actually set.
   // A context created earlier would ignore that flag and toDataURL/drawImage would read black.
+  canvas.style.visibility = 'hidden';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
   if (!renderer.capabilities.isWebGL2) {
     const err = new Error('WebGL2 is not available');
@@ -526,7 +604,7 @@ export async function createStage(canvas, options) {
     renderFrame();
     stage.frameTimes.push(performance.now() - t0);
     if (stage.frameTimes.length > 60) stage.frameTimes.shift();
-    if (!stage.readyPosted) {
+    if (!stage.readyPosted && stage.presented) {
       stage.readyPosted = true;
       try { parent.postMessage({ __gfxReady: true }, '*'); } catch (e) { /* not in an iframe */ }
     }
@@ -575,7 +653,6 @@ export async function createStage(canvas, options) {
       await rebuildPost(name);
     } catch (e) {
       console.error('post failed', e && e.message);
-      stage.composer = null;
     }
     return stage;
   };
@@ -584,8 +661,13 @@ export async function createStage(canvas, options) {
     const list = Array.isArray(fixes) ? fixes : [];
     for (let i = 0; i < list.length; i++) {
       const f = list[i] || {};
-      if (f.action === 'set_exposure') renderer.toneMappingExposure = clamp(num(f.arg, 1), 0.2, 2.4);
-      else if (f.action === 'set_fog_density' && scene.fog && 'density' in scene.fog) scene.fog.density = clamp(num(f.arg, 0.01), 0, 0.08);
+      if (f.action === 'set_exposure') renderer.toneMappingExposure = clamp(num(f.arg, 1), 0.45, 1.25);
+      else if (f.action === 'set_fog_density') {
+        const v = clamp(num(f.arg, 0.01), 0, 0.08);
+        const far = stage.streetFar || 64;
+        const end = Math.max(28, far * (1 - Math.min(0.65, v * 8)));
+        scene.fog = new THREE.Fog('#c9d3dc', Math.max(12, end * 0.45), end + 8);
+      }
       else if (f.action === 'add_ao') {
         stage.quality = 'high';
         stage.postPreset = 'cinematic';
@@ -603,10 +685,7 @@ export async function createStage(canvas, options) {
       } else if (f.action === 'set_quality') {
         stage.quality = f.arg === 'high' || f.arg === 'mid' ? f.arg : 'low';
         stage.pixelCap = stage.quality === 'high' ? 1.5 : 1;
-        if (stage.quality === 'low') {
-          renderer.shadowMap.enabled = false;
-          stage.composer = null;
-        }
+        if (stage.quality === 'low') renderer.shadowMap.enabled = false;
       }
     }
     if (stage.postPreset) stage.post(stage.postPreset);
@@ -693,12 +772,19 @@ export async function createStage(canvas, options) {
     root.scale.set(1, 1, 1);
     root.position.set(0, 0, 0);
     root.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(root);
-    const h = Math.max(0.001, box.max.y - box.min.y);
-    const s = height / h;
-    root.scale.multiplyScalar(s);
-    root.updateMatrixWorld(true);
-    const fitted = new THREE.Box3().setFromObject(root);
+    let box = new THREE.Box3().setFromObject(root);
+    let h = box.max.y - box.min.y;
+    if (height > 0) {
+      root.scale.multiplyScalar(height / Math.max(0.001, h));
+    } else if (h > 12 || (h > 0 && h < 0.2)) {
+      const target = h > 12 ? 6 : 0.8;
+      root.scale.multiplyScalar(target / Math.max(0.001, h));
+    }
+    if (root.scale.x !== 1) {
+      root.updateMatrixWorld(true);
+      box = new THREE.Box3().setFromObject(root);
+    }
+    const fitted = box;
     root.position.x -= (fitted.min.x + fitted.max.x) / 2;
     root.position.z -= (fitted.min.z + fitted.max.z) / 2;
     root.position.y -= fitted.min.y;
@@ -709,7 +795,8 @@ export async function createStage(canvas, options) {
     const spec = CATALOG[id];
     const src = await templateFor(id);
     const clone = src.clone(true);
-    const height = opts && opts.height ? opts.height : ROLE_HEIGHT[spec.role] || 2;
+    if (!spec) throw new Error('unknown catalog asset ' + id);
+    const height = opts && opts.height ? opts.height : 0;
     fitHeight(clone, height);
     const wrap = new THREE.Group();
     wrap.add(clone);
@@ -735,60 +822,140 @@ export async function createStage(canvas, options) {
     return out;
   };
 
-  stage.street = async () => {
-    const road = await stage.mat('asphalt_wet', { repeat: [12, 12] });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), road);
+  stage.street = async (opts) => {
+    const seed = (opts && opts.seed != null ? Number(opts.seed) : Number(window.__GFX_SEED__)) >>> 0;
+    const rnd = mulberry32(seed || 1);
+    const length = 48 + rnd() * 70;
+    const roadW = 7 + rnd() * 2.5;
+    const walk = 2.6 + rnd() * 1.2;
+    const gap = 1.2 + rnd() * 3.5;
+    const asphalt = await pbrMaterial('asphalt', [Math.ceil(length / 4), 3]);
+    const concrete = await pbrMaterial('concrete', [8, 2]);
+    const brick = await pbrMaterial('brick', [5, 7]);
+    const facade = await pbrMaterial('facade', [3, 4]);
+    const glass = new THREE.MeshPhysicalMaterial({
+      color: '#1c2830',
+      metalness: 0.72,
+      roughness: 0.16,
+      envMapIntensity: 0.85,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+    });
+    concrete.color.set('#6a7178');
+    asphalt.color.set('#8e9498');
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(roadW + walk * 2 + 28, length + 24), asphalt);
     ground.rotation.x = -Math.PI / 2;
+    ground.position.set(0, 0, -length / 2 + 4);
     ground.receiveShadow = true;
     ground.userData.gfxGround = true;
     stage.scene.add(ground);
-    const walkMat = await stage.mat('concrete', { repeat: [8, 1] });
     for (const side of [-1, 1]) {
-      const walk = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 40), walkMat);
-      walk.position.set(side * 5.4, 0.05, -12);
-      walk.receiveShadow = true;
-      walk.userData.gfxGround = true;
-      stage.scene.add(walk);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(walk, 0.12, length), concrete);
+      slab.position.set(side * (roadW / 2 + walk / 2), 0.06, -length / 2 + 4);
+      slab.receiveShadow = true;
+      slab.userData.gfxGround = true;
+      stage.scene.add(slab);
     }
-    const buildings = ['building_a', 'building_b', 'skyscraper_a', 'building_c', 'building_d', 'skyscraper_b', 'building_e', 'building_f'];
-    for (let i = 0; i < buildings.length; i++) {
+    const shells = [brick, facade, concrete];
+    for (const side of [-1, 1]) {
+      let z = -6 - rnd() * 4;
+      while (z > -length) {
+        const floors = 2 + Math.floor(rnd() * (3 + Math.min(6, (-z / length) * 8)));
+        const h = 4.2 + floors * 3.1;
+        const w = 7 + rnd() * 7;
+        const d = 8 + rnd() * 5;
+        const shell = shells[Math.floor(rnd() * shells.length)];
+        const block = facadeBlock(shell, glass, w, d, h, floors);
+        block.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+        block.position.set(side * (roadW / 2 + walk + d / 2 + 0.4), 0, z - w / 2);
+        stage.scene.add(block);
+        if (rnd() > 0.72 && stage.catalogCount < 36) {
+          await stage.asset('shutter', { at: [side * (roadW / 2 + walk + 0.15), 1.4, z - 1], yaw: side > 0 ? -Math.PI / 2 : Math.PI / 2 });
+        }
+        z -= w + gap;
+      }
+    }
+    const lamps = Math.min(6, Math.max(3, Math.floor(length / 16)));
+    for (let i = 0; i < lamps; i++) {
+      const z = -8 - (i / lamps) * (length - 12);
       const side = i % 2 === 0 ? -1 : 1;
-      const z = -2 - Math.floor(i / 2) * 8;
-      await stage.asset(buildings[i], {
-        at: [side * 9, 0, z],
-        yaw: side < 0 ? Math.PI / 2 : -Math.PI / 2,
-        height: 7 + (i % 3) * 3,
-      });
+      await stage.asset('street_lamp', { at: [side * (roadW / 2 + 0.6), 0, z], yaw: side > 0 ? Math.PI : 0 });
     }
-    await stage.asset('taxi', { at: [-1.5, 0, -6], yaw: 0, height: 1.55 });
-    await stage.asset('sedan', { at: [1.6, 0, -16], yaw: Math.PI, height: 1.55 });
-    await stage.asset('van', { at: [-1.4, 0, -24], yaw: 0, height: 1.8 });
-    await stage.repeat('tree_oak', [{ at: [-5.5, 0, -3], height: 4.2 }, { at: [5.5, 0, -11], height: 4.6 }]);
-    await stage.repeat('streetlight', [{ at: [-4.2, 0, -8], height: 4 }, { at: [4.2, 0, -18], height: 4 }]);
-    await stage.asset('sign_stop', { at: [4.4, 0, -1], height: 2.4 });
-    await stage.asset('sign_street', { at: [-4.4, 0, -14], height: 2.6 });
-    await stage.asset('person_a', { at: [-4.8, 0, -5], yaw: 0.4, height: 1.75 });
-    await stage.asset('person_b', { at: [4.8, 0, -9], yaw: -0.6, height: 1.75 });
-    await stage.asset('awning', { at: [-8.2, 2.2, -2], height: 1.2 });
+    const props = ['hydrant', 'barrel', 'crate', 'bench', 'utility_box', 'wine_barrel', 'barrier'];
+    const propCount = 4 + Math.floor(rnd() * 3);
+    for (let i = 0; i < propCount; i++) {
+      const id = props[Math.floor(rnd() * props.length)];
+      const side = rnd() > 0.5 ? 1 : -1;
+      const z = -5 - rnd() * (length - 10);
+      await stage.asset(id, { at: [side * (roadW / 2 + walk * 0.45), 0, z], yaw: rnd() * Math.PI * 2 });
+    }
+    await stage.asset('covered_car', { at: [-(roadW / 2 - 1.4), 0, -10 - rnd() * 8], yaw: rnd() > 0.5 ? 0.05 : Math.PI });
+    if (rnd() > 0.35) {
+      await stage.asset('covered_car', { at: [roadW / 2 - 1.4, 0, -22 - rnd() * 14], yaw: Math.PI + 0.04 });
+    }
+    for (const side of [-1, 1]) {
+      let z = -18 - rnd() * 8;
+      let placed = 0;
+      while (z > -length && placed < 4) {
+        const h = 16 + rnd() * 22;
+        const w = 9 + rnd() * 8;
+        const d = 9 + rnd() * 5;
+        const shell = shells[Math.floor(rnd() * shells.length)];
+        const block = facadeBlock(shell, glass, w, d, h, Math.min(7, Math.round(h / 4)));
+        block.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+        block.position.set(side * (roadW / 2 + walk + 14 + rnd() * 6), 0, z);
+        stage.scene.add(block);
+        z -= w + 6 + rnd() * 8;
+        placed += 1;
+      }
+    }
+    const capMat = shells[Math.floor(rnd() * shells.length)];
+    for (let i = -1; i <= 1; i++) {
+      const h = 9 + rnd() * 8;
+      const block = facadeBlock(capMat, glass, 12, 8, h, Math.min(5, Math.round(h / 3.4)));
+      block.position.set(i * 11, 0, -length - 2);
+      stage.scene.add(block);
+    }
+    renderer.setClearColor('#c5ced6', 1);
+    stage.streetFar = length;
+    scene.fog = new THREE.Fog('#c5ced6', length * 0.72, length * 1.55);
+    scene.backgroundIntensity = 0.8;
+    scene.environmentIntensity = 0.55;
+    if (stage.bloom) {
+      stage.bloom.threshold = 0.96;
+      stage.bloom.strength = 0.12;
+    }
+    stage.setTime(9 + rnd() * 7);
+    const timeInput = document.querySelector('#gfx-controls input[aria-label="Time of day"]');
+    if (timeInput) timeInput.value = String(Math.round(stage._hours * 10) / 10);
+    stage.present();
     return stage;
   };
 
   stage.setTime = (hours) => {
     const t = ((Number(hours) % 24) + 24) % 24;
+    stage._hours = t;
     const ang = ((t - 6) / 12) * Math.PI;
     const elev = Math.sin(ang);
-    sun.position.set(Math.cos(ang) * 22, Math.max(0.5, elev) * 24, 8);
-    const warm = t < 8 || t > 17;
-    sun.color.set(warm ? '#ffb27a' : '#fff2dc');
-    sun.intensity = elev > 0.12 ? 2.3 : 0.4;
-    renderer.toneMappingExposure = elev > 0.12 ? 1 : 0.82;
+    sun.position.set(Math.cos(ang) * 22, Math.max(2, elev * 24), 10);
+    sun.color.set(t < 9 || t > 16 ? '#ffc59a' : '#fff6ea');
+    sun.intensity = elev > 0.25 ? 1.35 : 0.45;
+    renderer.toneMappingExposure = elev > 0.25 ? 0.74 : 0.62;
     return stage;
   };
 
   stage.setHaze = (amount) => {
     const v = clamp(Number(amount), 0, 1);
-    if (!scene.fog || !('density' in scene.fog)) scene.fog = new THREE.FogExp2(recipe.fogColor, 0.004);
-    scene.fog.density = 0.002 + v * 0.045;
+    const far = stage.streetFar || 64;
+    const end = Math.max(32, far * (1 - v * 0.4));
+    scene.fog = new THREE.Fog('#c9d3dc', Math.max(14, end * 0.42), end + 10);
+    return stage;
+  };
+
+  stage.present = () => {
+    if (stage.presented) return stage;
+    stage.presented = true;
+    canvas.style.visibility = 'visible';
     return stage;
   };
 
@@ -857,6 +1024,10 @@ export async function createStage(canvas, options) {
   mountHud(stage);
   current = stage;
   window.__gfxStage = stage;
+  // A city stays hidden until street() has placed the models, so the first
+  // frame the host captures is not an empty road. Other recipes show immediately.
+  if (recipeName === 'city_street') setTimeout(() => stage.present(), 15000);
+  else stage.present();
   return stage;
 }
 

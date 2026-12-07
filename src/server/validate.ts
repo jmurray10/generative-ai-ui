@@ -74,7 +74,7 @@ export function validateSpec(raw: unknown): ValidationResult {
     // A model (or a pasted spec) cannot request the graphics CSP by writing them.
     let props = isPlainObject(n.props) ? { ...(n.props as Record<string, JSONValue>) } : undefined;
     if (props) {
-      for (const key of ['profile', 'gfxOrigin', 'recipe'] as const) {
+      for (const key of ['profile', 'gfxOrigin', 'recipe', 'seed'] as const) {
         if (key in props) {
           warnings.push(`Dropped server-owned prop "${key}" at ${path}`);
           delete props[key];

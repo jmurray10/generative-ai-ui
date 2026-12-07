@@ -29,9 +29,9 @@ export const JEV_MODEL = 'jev-1.13.0';
  * SCENE_PICK: P(graphics_scene) that sends the prompt to the graphics lane and skips the
  *   audience question. Below it, a 3D chart inside an app stays on the old lanes.
  * UI_SPECIFIC: specificity at or above this, with a confident non-scene render
- *   lane, skips the audience question. Vague prompts (the tune-split asks) sit
- *   under it. Not tuned on live Jev; it is the floor for "names the screen and
- *   something it shows".
+ *   lane, routes without an audience or data question. Vague prompts (the
+ *   tune-split asks) sit under it. Live g11/g12 were 1.30 and 1.38 with a high
+ *   miss_data score, under the 1.4 missing-info cutoff.
  * PICK: lowest best concrete design-system probability we build with.
  * PICK_AFTER: the same floor after the one allowed answer; below it we hold (never re-ask).
  * DESIGN_UNCLEAR: ask the audience when P(unclear) is at least this.
