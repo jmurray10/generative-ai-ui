@@ -46,7 +46,7 @@ export interface StreamHandlers {
  * "watch it build itself" reveal.
  */
 export async function streamSpec(
-  body: { prompt: string; spec?: UISpec; lane?: string; components?: string[]; style?: string },
+  body: { prompt: string; spec?: UISpec; lane?: string; components?: string[]; style?: string; recipe?: string },
   handlers: StreamHandlers,
   signal?: AbortSignal,
 ): Promise<void> {

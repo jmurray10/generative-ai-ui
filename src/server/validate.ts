@@ -70,7 +70,18 @@ export function validateSpec(raw: unknown): ValidationResult {
     }
 
     const id = typeof n.id === 'string' && n.id ? n.id : nextId(type);
-    const props = isPlainObject(n.props) ? (n.props as Record<string, JSONValue>) : undefined;
+    // profile, gfxOrigin, and recipe are stamped by the server after validation.
+    // A model (or a pasted spec) cannot request the graphics CSP by writing them.
+    let props = isPlainObject(n.props) ? { ...(n.props as Record<string, JSONValue>) } : undefined;
+    if (props) {
+      for (const key of ['profile', 'gfxOrigin', 'recipe'] as const) {
+        if (key in props) {
+          warnings.push(`Dropped server-owned prop "${key}" at ${path}`);
+          delete props[key];
+        }
+      }
+      if (!Object.keys(props).length) props = undefined;
+    }
 
     let bind: Record<string, string> | undefined;
     if (isPlainObject(n.bind)) {

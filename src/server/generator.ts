@@ -6,8 +6,10 @@
 import { geminiKey, generatorChoice, xaiKey } from './config.ts';
 import { GeminiGenerator } from './gemini.ts';
 import { GrokGenerator } from './grok.ts';
+import { gfxOriginFromEnv, sampleSceneSpec } from './gfx-stamp.ts';
+import { isSceneRecipe } from '../shared/gfx.ts';
 import { echoSpec } from './spec-build.ts';
-import type { Generator } from './types.ts';
+import type { GenerateOptions, Generator } from './types.ts';
 import type { UISpec } from '../shared/spec.ts';
 
 export type { Generator, GeneratorName } from './types.ts';
@@ -17,7 +19,10 @@ export class StubGenerator implements Generator {
   readonly name = 'stub' as const;
   readonly model = null;
 
-  async generate(prompt: string): Promise<UISpec> {
+  async generate(prompt: string, opts?: GenerateOptions): Promise<UISpec> {
+    if (opts?.lane === 'graphics_scene') {
+      return sampleSceneSpec(isSceneRecipe(opts.recipe) ? opts.recipe : 'city_street', gfxOriginFromEnv());
+    }
     return echoSpec(prompt, 'No model connected');
   }
 

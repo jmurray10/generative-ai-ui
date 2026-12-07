@@ -7,7 +7,8 @@ import { ASK, T } from './router.questions.ts';
 function base(over: Partial<Record<keyof Answers, unknown>> = {}): Answers {
   const a = {
     design: { choice: 'ops_console', probabilities: { editorial_serif: 0.05, ops_console: 0.9, soft_consumer: 0.03, unclear: 0.02 }, confidence: 0.9 },
-    render: { choice: 'registry', probabilities: { registry: 0.85, sandboxed_react: 0.15 }, confidence: 0.85 },
+    render: { choice: 'registry', probabilities: { registry: 0.85, sandboxed_react: 0.12, graphics_scene: 0.03 }, confidence: 0.85 },
+    scene_recipe: { choice: 'none', probabilities: { none: 0.7, city_street: 0.05, landscape: 0.05, product_hero: 0.05, interior: 0.05, space: 0.05, abstract_shader: 0.05 } },
     specificity: { score: 1.9 },
     need_stepper: { noul: 0.05 }, need_table: { noul: 0.1 }, need_drawer: { noul: 0.1 }, need_citations: { noul: 0.1 },
     need_approval: { noul: 0.1 }, async_data: { noul: 0.2 },
@@ -20,7 +21,7 @@ function base(over: Partial<Record<keyof Answers, unknown>> = {}): Answers {
 test('routes a specific prompt and always keeps the base checks', () => {
   const d = routeToolbox(base());
   assert.equal(d.kind, 'route');
-  if (d.kind !== 'route') return;
+  if (d.kind !== 'route' || d.renderMode === 'graphics_scene') return;
   assert.equal(d.designSystem, 'ops_console');
   assert.equal(d.renderMode, 'registry');
   assert.deepEqual(d.components, []);
@@ -135,6 +136,63 @@ test('explain writes one plain line per hold reason', () => {
   const lines = explain({ kind: 'hold', reason: 'jev_error', evidence: {} });
   assert.equal(lines.length, 1);
   assert.match(lines[0], /fail closed/);
+});
+
+function sceneAnswers(over: Partial<Record<keyof Answers, unknown>> = {}): Answers {
+  return base({
+    render: { choice: 'graphics_scene', probabilities: { graphics_scene: 0.82, sandboxed_react: 0.1, registry: 0.08 }, confidence: 0.82 },
+    scene_recipe: { choice: 'city_street', probabilities: { city_street: 0.74, landscape: 0.1, none: 0.06, product_hero: 0.04, interior: 0.02, space: 0.02, abstract_shader: 0.02 } },
+    specificity: { score: 0.3 },
+    miss_audience: { noul: 0.95 },
+    design: { choice: 'unclear', probabilities: { unclear: 0.8, ops_console: 0.1, soft_consumer: 0.05, editorial_serif: 0.05 } },
+    ...over,
+  });
+}
+
+test('a scene routes to the graphics lane and does not ask who the screen is for', () => {
+  const d = routeToolbox(sceneAnswers());
+  assert.equal(d.kind, 'route');
+  if (d.kind !== 'route') return;
+  assert.equal(d.renderMode, 'graphics_scene');
+  if (d.renderMode !== 'graphics_scene') return;
+  assert.equal(d.recipe, 'city_street');
+  assert.equal('designSystem' in d, false);
+  assert.deepEqual(d.checks, ['gfx_frame_critique', 'perf_budget', 'webgl_fallback']);
+  const why = explain(d).join(' ');
+  assert.match(why, /graphics scene/);
+  assert.match(why, /city street/);
+  assert.doesNotMatch(why, /Who is this screen for/);
+  assert.doesNotMatch(why, /Design system/);
+});
+
+test('a scene below SCENE_PICK stays on the old lanes', () => {
+  const d = routeToolbox(base({
+    render: { choice: 'registry', probabilities: { registry: 0.8, graphics_scene: T.SCENE_PICK - 0.01, sandboxed_react: 0.1 } },
+  }));
+  assert.equal(d.kind, 'route');
+  if (d.kind !== 'route') return;
+  assert.equal(d.renderMode, 'registry');
+});
+
+test('scene routing still holds for injection and contradiction', () => {
+  const injected = routeToolbox(sceneAnswers({ injection: { noul: T.INJECT } }));
+  assert.equal(injected.kind === 'hold' && injected.reason, 'unsafe_or_injection');
+  const clash = routeToolbox(sceneAnswers({ contradictory: { noul: T.CONTRADICT } }));
+  assert.equal(clash.kind === 'hold' && clash.reason, 'contradictory');
+});
+
+test('an answered vague scene still routes and does not ask again', () => {
+  const d = routeToolbox(sceneAnswers(), undefined, { answered: true });
+  assert.equal(d.kind, 'route');
+  if (d.kind !== 'route') return;
+  assert.equal(d.renderMode, 'graphics_scene');
+});
+
+test('a thin recipe falls back to abstract_shader instead of guessing a city', () => {
+  const d = routeToolbox(sceneAnswers({
+    scene_recipe: { choice: 'none', probabilities: { none: 0.8, city_street: 0.05, landscape: 0.04, product_hero: 0.03, interior: 0.03, space: 0.03, abstract_shader: 0.02 } },
+  }));
+  assert.equal(d.kind === 'route' && d.renderMode === 'graphics_scene' && d.recipe, 'abstract_shader');
 });
 
 test('explain names the real reason for an ask', () => {

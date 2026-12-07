@@ -18,10 +18,11 @@ const SCHEMA = {
   properties: {
     design: probs(Object.keys(Q.design.criteria)),
     render: probs(Object.keys(Q.render.criteria)),
+    scene_recipe: probs(Object.keys(Q.scene_recipe.criteria)),
     specificity: probs(['0', '1', '2']),
     yes: probs(NOULS),
   },
-  required: ['design', 'render', 'specificity', 'yes'],
+  required: ['design', 'render', 'scene_recipe', 'specificity', 'yes'],
   additionalProperties: false,
 };
 
@@ -48,7 +49,7 @@ export async function askGrokJudge(prompt: string): Promise<{ answers: Answers; 
     const q = Q[k];
     return [k, q.type === 'noul' ? q.instructions : { question: q.instructions, options: q.criteria }];
   }));
-  const raw = await grokJSON<{ design: Record<string, number>; render: Record<string, number>; specificity: Record<string, number>; yes: Record<string, number> }>({
+  const raw = await grokJSON<{ design: Record<string, number>; render: Record<string, number>; scene_recipe: Record<string, number>; specificity: Record<string, number>; yes: Record<string, number> }>({
     instructions: INSTRUCTIONS,
     input: JSON.stringify({ STATE: { prompt, registry: REGISTRY_NAMES }, QUESTIONS: questions }),
     schemaName: 'toolbox_judgments',
@@ -60,6 +61,7 @@ export async function askGrokJudge(prompt: string): Promise<{ answers: Answers; 
   const answers = {
     design: toChoice(raw.design),
     render: toChoice(raw.render),
+    scene_recipe: toChoice(raw.scene_recipe ?? { none: 1 }),
     specificity: { type: 'score', score: (spec['1'] ?? 0) + 2 * (spec['2'] ?? 0), probabilities: spec },
     ...Object.fromEntries(NOULS.map((k) => [k, { type: 'noul', noul: Math.min(1, Math.max(0, Number(raw.yes?.[k]))) }])),
   } as Answers;

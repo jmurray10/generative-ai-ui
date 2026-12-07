@@ -33,6 +33,18 @@ test('validateSpec fills missing initialState and warns', () => {
   assert.ok(warnings.some((warning) => /rate/.test(warning) && /enabled/.test(warning)));
 });
 
+test('validateSpec strips graphics profile props the model does not own', () => {
+  const { spec, warnings } = validateSpec({
+    tree: [{ id: 'scene', type: 'ReactArtifact', props: { code: 'function App(){return null}', profile: 'gfx', gfxOrigin: 'https://evil.example', recipe: 'city_street', height: 640 } }],
+  });
+  const props = spec.tree[0].props as Record<string, unknown>;
+  assert.equal(props.profile, undefined);
+  assert.equal(props.gfxOrigin, undefined);
+  assert.equal(props.recipe, undefined);
+  assert.equal(props.height, 640);
+  assert.ok(warnings.some((w) => /profile/.test(w)));
+});
+
 test('validateSpec keeps unknown component types', () => {
   const { spec, warnings } = validateSpec({ tree: [{ id: 'z', type: 'NotAThing' }] });
   assert.equal(spec.tree[0].type, 'NotAThing');

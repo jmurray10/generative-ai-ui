@@ -30,6 +30,9 @@ import { confirmActs, runChat } from './chat.ts';
 import { isRenderMode, type GenerateOptions } from './route-hints.ts';
 import type { GenerateHooks } from './types.ts';
 import { isDesignSystem, type ToolboxComponent } from '../shared/toolbox.ts';
+import { isSceneRecipe } from '../shared/gfx.ts';
+import { critiqueFrame } from './critique.ts';
+import { gfxOriginFromEnv, recipeFromRawSpec, stampGraphicsProfile } from './gfx-stamp.ts';
 import type { ChatRequest, UIActResult, UIControl } from '../shared/control.ts';
 import type { BuildProgress } from './spec-progress.ts';
 import { logger, preview, rid, since } from './log.ts';
@@ -58,8 +61,18 @@ function readPrompt(body: unknown): string {
 
 // Route obviously multi-screen requests through the plan→expand path; otherwise
 // honor the Jev routing decision (lane, needed pieces, style hint) when one is sent.
+// A graphics scene is one artifact, even if the wording mentions several places.
 const generateFor = (prompt: string, opts?: GenerateOptions, hooks?: GenerateHooks) =>
-  isMultiScreenPrompt(prompt) ? generator.generateApp(prompt, hooks) : generator.generate(prompt, opts, hooks);
+  opts?.lane === 'graphics_scene'
+    ? generator.generate(prompt, opts, hooks)
+    : isMultiScreenPrompt(prompt) ? generator.generateApp(prompt, hooks) : generator.generate(prompt, opts, hooks);
+
+function finishSpec(spec: UISpec, opts: GenerateOptions | undefined, rawSpec: unknown): UISpec {
+  const fromRaw = recipeFromRawSpec(rawSpec);
+  const recipe = opts?.recipe ?? fromRaw;
+  if (opts?.lane !== 'graphics_scene' && !fromRaw) return spec;
+  return stampGraphicsProfile(spec, { recipe: recipe && isSceneRecipe(recipe) ? recipe : 'abstract_shader', gfxOrigin: gfxOriginFromEnv() });
+}
 
 /**
  * A spec sent back for a refine or a chat turn goes into the model prompt, so its
@@ -78,15 +91,16 @@ const COMPONENTS: ReadonlySet<string> = new Set(['stepper', 'table', 'drawer', '
 /** Optional routing from a Jev decision in a request body. Unknown values are dropped. */
 function readOptions(body: unknown): GenerateOptions | undefined {
   if (!body || typeof body !== 'object') return undefined;
-  const { lane, components, style } = body as { lane?: unknown; components?: unknown; style?: unknown };
+  const { lane, components, style, recipe } = body as { lane?: unknown; components?: unknown; style?: unknown; recipe?: unknown };
   const opts: GenerateOptions = {};
   if (isRenderMode(lane)) opts.lane = lane;
+  if (isSceneRecipe(recipe)) opts.recipe = recipe;
   if (Array.isArray(components)) {
     const picked = components.filter((c): c is ToolboxComponent => typeof c === 'string' && COMPONENTS.has(c));
     if (picked.length) opts.components = picked;
   }
   if (isDesignSystem(style)) opts.style = style;
-  return opts.lane || opts.components || opts.style ? opts : undefined;
+  return opts.lane || opts.components || opts.style || opts.recipe ? opts : undefined;
 }
 
 const app = express();
@@ -145,7 +159,8 @@ app.post('/api/generate', async (req: Request, res: Response) => {
     return;
   }
   try {
-    const spec = await generateFor(prompt, readOptions(req.body), { rid: res.locals.rid });
+    const opts = readOptions(req.body);
+    const spec = finishSpec(await generateFor(prompt, opts, { rid: res.locals.rid }), opts, undefined);
     res.json({ prompt, source: generator.name, degraded: isDegradedSpec(spec), spec });
   } catch (err) {
     log.error('generate failed', { rid: res.locals.rid, err: (err as Error).message });
@@ -209,9 +224,13 @@ app.post('/api/stream', async (req: Request, res: Response) => {
       return res.end();
     }
     const opts = readOptions(req.body);
-    log.info(baseSpec ? 'refine start' : 'build start', { rid: id, lane: opts?.lane, parts: opts?.components?.join(','), style: opts?.style, prompt: preview(prompt) });
+    log.info(baseSpec ? 'refine start' : 'build start', { rid: id, lane: opts?.lane, recipe: opts?.recipe, parts: opts?.components?.join(','), style: opts?.style, prompt: preview(prompt) });
     const hooks: GenerateHooks = { rid: id, onProgress: progress };
-    const spec = baseSpec ? await generator.refine(prompt, baseSpec, hooks) : await generateFor(prompt, opts, hooks);
+    const spec = finishSpec(
+      baseSpec ? await generator.refine(prompt, baseSpec, hooks) : await generateFor(prompt, opts, hooks),
+      opts,
+      req.body?.spec,
+    );
     clearInterval(tick);
     if (closed) {
       log.info('client left before the build finished', { rid: id, ms: since(t0) });
@@ -265,7 +284,7 @@ app.post('/api/decide', async (req: Request, res: Response) => {
   }
   const t0 = Date.now();
   const env = await decideToolbox(prompt, undefined, { answered: req.body?.answered === true });
-  const d = env.decision as { kind: string; renderMode?: string; components?: string[]; designSystem?: string; reason?: string };
+  const d = env.decision as { kind: string; renderMode?: string; components?: string[]; designSystem?: string; recipe?: string; reason?: string };
   log.info('decision', {
     rid: res.locals.rid,
     decider: deciderChoice(),
@@ -273,11 +292,29 @@ app.post('/api/decide', async (req: Request, res: Response) => {
     lane: d.renderMode,
     parts: d.components?.join(','),
     style: d.designSystem,
+    recipe: d.recipe,
     reason: d.reason,
     ms: since(t0),
     prompt: preview(prompt),
   });
   res.json(env);
+});
+
+/**
+ * Frame critique for a graphics scene. Deterministic checks always run.
+ * The vision model runs only when GFX_CRITIQUE=live and does not invent a pass.
+ */
+app.post('/api/critique', async (req: Request, res: Response) => {
+  if (!limiter.allow(clientIp(req))) {
+    res.status(429).json({ error: 'Too many requests. Wait a minute and try again.' });
+    return;
+  }
+  const jpeg = req.body?.report?.jpeg;
+  if (req.body?.report && typeof req.body.report === 'object') delete req.body.report.jpeg;
+  const verdict = await critiqueFrame({ ...req.body, report: { ...req.body?.report, ...(typeof jpeg === 'string' ? { jpeg } : {}) } });
+  log.info('critique', { rid: res.locals.rid, status: verdict.status, vision: verdict.vision.ran, notes: verdict.notes.length });
+  const { vision, ...rest } = verdict;
+  res.json({ ...rest, vision: { ran: vision.ran, ...(vision.reason ? { reason: vision.reason } : {}) } });
 });
 
 /**

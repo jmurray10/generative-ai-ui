@@ -6,18 +6,28 @@
  * (src/server/jev/policy.ts); a decider only supplies typed judgments.
  */
 
+import type { SceneRecipe } from './gfx.ts';
+
 export type DesignSystem = 'editorial_serif' | 'ops_console' | 'soft_consumer';
-export type RenderMode = 'registry' | 'sandboxed_react';
+export type RenderMode = 'registry' | 'sandboxed_react' | 'graphics_scene';
 export type ToolboxComponent = 'stepper' | 'table' | 'drawer' | 'citation_viewer' | 'approval_card';
-export type Check = 'impeccable_loop' | 'axe_core' | 'empty_loading_error_states' | 'couldnt_verify_state';
+export type Check = 'impeccable_loop' | 'axe_core' | 'empty_loading_error_states' | 'couldnt_verify_state' | 'gfx_frame_critique' | 'perf_budget' | 'webgl_fallback';
 export type MissingSlot = 'audience' | 'data_source' | 'primary_action';
 export type HoldReason = 'unsafe_or_injection' | 'low_confidence' | 'jev_error' | 'contradictory';
 
 export type Decision =
   | {
       kind: 'route';
+      renderMode: 'graphics_scene';
+      recipe: SceneRecipe;
+      components: ToolboxComponent[];
+      checks: Check[];
+      evidence: Record<string, number>;
+    }
+  | {
+      kind: 'route';
       designSystem: DesignSystem;
-      renderMode: RenderMode;
+      renderMode: 'registry' | 'sandboxed_react';
       components: ToolboxComponent[];
       checks: Check[];
       evidence: Record<string, number>;

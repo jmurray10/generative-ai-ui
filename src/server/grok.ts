@@ -11,6 +11,9 @@ import OpenAI from 'openai';
 import type { UISpec } from '../shared/spec.ts';
 import { inspectJSON } from './json.ts';
 import { SYSTEM_PROMPT } from './prompt.ts';
+import { SCENE_PROMPT, SCENE_SCHEMA, sceneUser } from './prompt.scene.ts';
+import { gfxOriginFromEnv, specFromScenePayload } from './gfx-stamp.ts';
+import { isSceneRecipe } from '../shared/gfx.ts';
 import { validateSpec } from './validate.ts';
 import type { GenerateHooks, GenerateOptions, Generator } from './types.ts';
 import { routeHints } from './route-hints.ts';
@@ -197,7 +200,25 @@ export class GrokGenerator implements Generator {
     }
   }
 
+  private async sceneFrom(prompt: string, opts: GenerateOptions | undefined, hooks: GenerateHooks): Promise<UISpec> {
+    const recipe = isSceneRecipe(opts?.recipe) ? opts.recipe : 'abstract_shader';
+    let text = '';
+    try {
+      text = await this.complete(sceneUser(prompt, recipe), 'scene_spec', SCENE_SCHEMA, 16384, SCENE_PROMPT, { rid: hooks.rid });
+      if (!text.trim()) throw new Error('Model returned an empty response.');
+      const extracted = inspectJSON(text);
+      if (extracted.warnings.length) log.warn('scene: extraction', { rid: hooks.rid, warnings: extracted.warnings });
+      const { spec, warnings } = specFromScenePayload(JSON.parse(extracted.json), recipe, gfxOriginFromEnv());
+      if (warnings.length) log.warn('scene: spec repaired', { rid: hooks.rid, count: warnings.length, warnings: warnings.slice(0, 5) });
+      return spec;
+    } catch (err) {
+      log.error('scene failed', { rid: hooks.rid, err: (err as Error).message, raw: text ? text.slice(0, 300) : undefined });
+      return echoSpec(prompt.slice(0, 500), "Couldn't build that scene");
+    }
+  }
+
   async generate(prompt: string, opts?: GenerateOptions, hooks?: GenerateHooks): Promise<UISpec> {
+    if (opts?.lane === 'graphics_scene') return this.sceneFrom(prompt, opts, hooks ?? {});
     return this.specFrom(`Build: ${prompt}${routeHints(opts)}`, 'generate', hooks);
   }
 

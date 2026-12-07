@@ -236,7 +236,8 @@ export const openapiSpec = {
         properties: {
           prompt: { type: 'string', example: 'a pomodoro timer' },
           spec: { $ref: '#/components/schemas/UISpec' },
-          lane: { type: 'string', enum: ['registry', 'sandboxed_react'], description: 'From a Jev route' },
+          lane: { type: 'string', enum: ['registry', 'sandboxed_react', 'graphics_scene'], description: 'From a Jev route' },
+          recipe: { type: 'string', enum: ['city_street', 'landscape', 'product_hero', 'interior', 'space', 'abstract_shader'], description: 'Graphics-scene recipe. Ignored on the other lanes.' },
           components: { type: 'array', items: { type: 'string', enum: ['stepper', 'table', 'drawer', 'citation_viewer', 'approval_card'] } },
           style: { type: 'string', enum: ['editorial_serif', 'ops_console', 'soft_consumer'], description: 'A hint for the design brief, not a template' },
         },
