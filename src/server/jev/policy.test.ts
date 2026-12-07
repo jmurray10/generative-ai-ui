@@ -73,13 +73,14 @@ test('vague but nothing clearly missing falls through to the design gate', () =>
 });
 
 test('design unclear, or best pick below PICK, asks for the audience', () => {
-  const unclear = routeToolbox(base({ design: { choice: 'unclear', probabilities: { unclear: 0.9, ops_console: 0.1 } } }));
+  const thin = { specificity: { score: 0.9 } };
+  const unclear = routeToolbox(base({ ...thin, design: { choice: 'unclear', probabilities: { unclear: 0.9, ops_console: 0.1 } } }));
   assert.equal(unclear.kind === 'ask' && unclear.slot, 'audience');
   // high reported confidence does not rescue a low picked probability
-  const low = routeToolbox(base({ design: { choice: 'ops_console', probabilities: { ops_console: T.PICK - 0.05 }, confidence: 0.99 } }));
+  const low = routeToolbox(base({ ...thin, design: { choice: 'ops_console', probabilities: { ops_console: T.PICK - 0.05 }, confidence: 0.99 } }));
   assert.equal(low.kind === 'ask' && low.slot, 'audience');
   // a high P(unclear) asks even when one concrete style leads
-  const split = routeToolbox(base({ design: { choice: 'ops_console', probabilities: { ops_console: T.PICK, unclear: T.DESIGN_UNCLEAR } } }));
+  const split = routeToolbox(base({ ...thin, design: { choice: 'ops_console', probabilities: { ops_console: T.PICK, unclear: T.DESIGN_UNCLEAR } } }));
   assert.equal(split.kind, 'ask');
 });
 
@@ -101,7 +102,7 @@ test('after one answer the policy never asks again: it routes or holds', () => {
   assert.equal(h.kind === 'hold' && h.reason, 'low_confidence');
   assert.match(explain(h)[0], /Asking again would loop/);
   // a middling style after the answer is enough to build
-  const mid = base({ design: { choice: 'ops_console', probabilities: { ops_console: T.PICK_AFTER, soft_consumer: T.PICK_AFTER - 0.1 } } });
+  const mid = base({ specificity: { score: 0.9 }, design: { choice: 'ops_console', probabilities: { ops_console: T.PICK_AFTER, soft_consumer: T.PICK_AFTER - 0.1 } } });
   assert.equal(routeToolbox(mid).kind, 'ask');
   assert.equal(routeToolbox(mid, undefined, { answered: true }).kind, 'route');
   // safety holds still apply after an answer
@@ -195,9 +196,46 @@ test('a thin recipe falls back to abstract_shader instead of guessing a city', (
   assert.equal(d.kind === 'route' && d.renderMode === 'graphics_scene' && d.recipe, 'abstract_shader');
 });
 
+test('a specific non-scene UI does not ask who it is for', () => {
+  const landing = routeToolbox(base({
+    render: { choice: 'sandboxed_react', probabilities: { sandboxed_react: 0.72, registry: 0.18, graphics_scene: 0.1 } },
+    specificity: { score: 1.35 },
+    miss_audience: { noul: 0.92 },
+    design: { choice: 'unclear', probabilities: { unclear: 0.62, soft_consumer: 0.3, ops_console: 0.05, editorial_serif: 0.03 } },
+  }));
+  assert.equal(landing.kind, 'route');
+  if (landing.kind !== 'route') return;
+  assert.equal(landing.renderMode, 'sandboxed_react');
+  const vague = routeToolbox(base({
+    specificity: { score: 0.4 },
+    miss_audience: { noul: 0.95 },
+    render: { choice: 'sandboxed_react', probabilities: { sandboxed_react: 0.7, registry: 0.2, graphics_scene: 0.1 } },
+  }));
+  assert.equal(vague.kind === 'ask' && vague.slot, 'audience');
+  // Live g11/g12: concrete_ui, specificity under 1.4, high miss_data. Route, do not ask.
+  const bakery = routeToolbox(base({
+    render: { choice: 'sandboxed_react', probabilities: { sandboxed_react: 0.7, registry: 0.2, graphics_scene: 0.1 } },
+    specificity: { score: 1.3 },
+    miss_data: { noul: 0.93 },
+    miss_audience: { noul: 0.4 },
+  }));
+  assert.equal(bakery.kind, 'route');
+  if (bakery.kind === 'route') assert.equal(bakery.renderMode, 'sandboxed_react');
+  const locator = routeToolbox(base({
+    render: { choice: 'sandboxed_react', probabilities: { sandboxed_react: 0.74, registry: 0.16, graphics_scene: 0.1 } },
+    specificity: { score: 1.38 },
+    miss_data: { noul: 0.91 },
+  }));
+  assert.equal(locator.kind, 'route');
+});
+
 test('explain names the real reason for an ask', () => {
   const vague = routeToolbox(base({ specificity: { score: 0.4 }, miss_data: { noul: 0.92 } }));
   assert.match(explain(vague)[1], /Specificity 0\.40/);
-  const style = routeToolbox(base({ design: { choice: 'soft_consumer', probabilities: { soft_consumer: 0.5, unclear: 0.1 } } }));
+  const style = routeToolbox(base({
+    specificity: { score: 1.5 },
+    render: { choice: 'sandboxed_react', probabilities: { sandboxed_react: 0.3, registry: 0.2, graphics_scene: 0.1 } },
+    design: { choice: 'soft_consumer', probabilities: { soft_consumer: 0.5, unclear: 0.1 } },
+  }));
   assert.match(explain(style)[1], /visual style is not clear enough: the best design-system pick is 50%/);
 });

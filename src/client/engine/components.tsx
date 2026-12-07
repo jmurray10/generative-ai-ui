@@ -751,7 +751,7 @@ export function buildArtifactDoc(code: string, opts?: ArtifactDocOptions): strin
   return usesImports ? buildModuleDoc(code) : buildClassicDoc(code);
 }
 
-const ReactArtifact: React.FC<Props> = ({ code = '', height = 480, nodeId = 'artifact', profile, gfxOrigin, recipe }) => {
+const ReactArtifact: React.FC<Props> = ({ code = '', height = 480, nodeId = 'artifact', profile, gfxOrigin, recipe, seed }) => {
   const ref = useRef<HTMLIFrameElement>(null);
   const [h, setH] = useState<number>(Number(height) || 480);
   // Grow to fit taller content, but never below the requested height: full-screen
@@ -760,8 +760,8 @@ const ReactArtifact: React.FC<Props> = ({ code = '', height = 480, nodeId = 'art
   const onHeight = React.useCallback((v: number) => setH(Math.max(floor, Math.min(2400, Math.round(v)))), [floor]);
   const gfx = profile === 'gfx';
   const srcDoc = React.useMemo(
-    () => buildArtifactDoc(String(code), gfx ? { profile: 'gfx', gfxOrigin: typeof gfxOrigin === 'string' ? gfxOrigin : undefined, recipe: typeof recipe === 'string' ? recipe : undefined } : undefined),
-    [code, gfx, gfxOrigin, recipe],
+    () => buildArtifactDoc(String(code), gfx ? { profile: 'gfx', gfxOrigin: typeof gfxOrigin === 'string' ? gfxOrigin : undefined, recipe: typeof recipe === 'string' ? recipe : undefined, seed: typeof seed === 'number' ? seed : undefined } : undefined),
+    [code, gfx, gfxOrigin, recipe, seed],
   );
   const { navigated, onLoad } = useFrameBridge(ref, String(nodeId), srcDoc, onHeight);
   const badge = useGfxCritique(ref, gfx && !navigated, srcDoc);

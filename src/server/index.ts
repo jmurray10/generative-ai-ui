@@ -32,7 +32,7 @@ import type { GenerateHooks } from './types.ts';
 import { isDesignSystem, type ToolboxComponent } from '../shared/toolbox.ts';
 import { isSceneRecipe } from '../shared/gfx.ts';
 import { critiqueFrame } from './critique.ts';
-import { gfxOriginFromEnv, recipeFromRawSpec, stampGraphicsProfile } from './gfx-stamp.ts';
+import { gfxOriginFromEnv, promptSeed, recipeFromRawSpec, stampGraphicsProfile } from './gfx-stamp.ts';
 import type { ChatRequest, UIActResult, UIControl } from '../shared/control.ts';
 import type { BuildProgress } from './spec-progress.ts';
 import { logger, preview, rid, since } from './log.ts';
@@ -67,11 +67,15 @@ const generateFor = (prompt: string, opts?: GenerateOptions, hooks?: GenerateHoo
     ? generator.generate(prompt, opts, hooks)
     : isMultiScreenPrompt(prompt) ? generator.generateApp(prompt, hooks) : generator.generate(prompt, opts, hooks);
 
-function finishSpec(spec: UISpec, opts: GenerateOptions | undefined, rawSpec: unknown): UISpec {
+function finishSpec(spec: UISpec, opts: GenerateOptions | undefined, rawSpec: unknown, prompt: string): UISpec {
   const fromRaw = recipeFromRawSpec(rawSpec);
   const recipe = opts?.recipe ?? fromRaw;
   if (opts?.lane !== 'graphics_scene' && !fromRaw) return spec;
-  return stampGraphicsProfile(spec, { recipe: recipe && isSceneRecipe(recipe) ? recipe : 'abstract_shader', gfxOrigin: gfxOriginFromEnv() });
+  return stampGraphicsProfile(spec, {
+    recipe: recipe && isSceneRecipe(recipe) ? recipe : 'abstract_shader',
+    gfxOrigin: gfxOriginFromEnv(),
+    seed: promptSeed(prompt),
+  });
 }
 
 /**
@@ -160,7 +164,7 @@ app.post('/api/generate', async (req: Request, res: Response) => {
   }
   try {
     const opts = readOptions(req.body);
-    const spec = finishSpec(await generateFor(prompt, opts, { rid: res.locals.rid }), opts, undefined);
+    const spec = finishSpec(await generateFor(prompt, opts, { rid: res.locals.rid }), opts, undefined, prompt);
     res.json({ prompt, source: generator.name, degraded: isDegradedSpec(spec), spec });
   } catch (err) {
     log.error('generate failed', { rid: res.locals.rid, err: (err as Error).message });
@@ -230,6 +234,7 @@ app.post('/api/stream', async (req: Request, res: Response) => {
       baseSpec ? await generator.refine(prompt, baseSpec, hooks) : await generateFor(prompt, opts, hooks),
       opts,
       req.body?.spec,
+      prompt,
     );
     clearInterval(tick);
     if (closed) {
@@ -312,7 +317,12 @@ app.post('/api/critique', async (req: Request, res: Response) => {
   const jpeg = req.body?.report?.jpeg;
   if (req.body?.report && typeof req.body.report === 'object') delete req.body.report.jpeg;
   const verdict = await critiqueFrame({ ...req.body, report: { ...req.body?.report, ...(typeof jpeg === 'string' ? { jpeg } : {}) } });
-  log.info('critique', { rid: res.locals.rid, status: verdict.status, vision: verdict.vision.ran, notes: verdict.notes.length });
+  log.info('critique', {
+    rid: res.locals.rid,
+    status: verdict.status,
+    vision: verdict.vision.ran,
+    notes: verdict.notes.map((note) => note.slice(0, 240)),
+  });
   const { vision, ...rest } = verdict;
   res.json({ ...rest, vision: { ran: vision.ran, ...(vision.reason ? { reason: vision.reason } : {}) } });
 });

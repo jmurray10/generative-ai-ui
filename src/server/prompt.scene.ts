@@ -26,7 +26,11 @@ createStage(canvas, { recipe, tone, quality }) returns a stage:
 - quality is 'high', 'mid', 'low', or 'auto'. Use 'high' unless the scene is huge.
 - stage.env(name, { background: true }) loads a CC0 HDRI. Names: venice_sunset, city, sunset, dawn, sunrise, night, sky, forest, park, studio, warehouse, lobby, apartment, workshop, hall, lab, esplanade, bridge.
 - stage.mat(name, { repeat: [x, y], color }) returns a PBR material. Names: brick_wall, concrete, glass, asphalt_wet, metal, wood, grass, rock, plaster, water.
-- stage.model('suzi' | 'bunny') returns a CC0 glTF object (Suzanne, Stanford bunny). Do not load any other model URL.
+- stage.asset(id, { at: [x, y, z], yaw }) places a photoscanned CC0 model at real-world scale. Ids: street_lamp, barrel, wine_barrel, crate, utility_box, bench, barrier, covered_car, hydrant, shutter. Poly Haven, CC0. Do not load any other model URL.
+- stage.repeat(id, [{ at, yaw }, ...]) places one model several times. Stay under 48 catalog instances.
+- stage.street() builds a different street for each prompt (the host passes a seed). It uses ambientCG PBR maps on procedural facades with window grids, and the catalog props above. For a city, call await stage.street() and do not replace it with boxes. Add only extra catalog props the prompt names.
+- Do not model a building, car, lamp, or person out of boxes. Facades come from street(). Props come from stage.asset.
+- The kit adds Time of day and Haze sliders. Do not rebuild them. stage.setTime(hours) and stage.setHaze(0 to 1) are the same controls.
 - stage.post('cinematic' | 'clean' | 'lite' | 'none').
 - stage.onFrame((dt) => { ... }) for motion. Respect prefers-reduced-motion: the kit already stops its own dolly.
 - stage.expose() so the host can capture a frame and the agent can pause the camera.

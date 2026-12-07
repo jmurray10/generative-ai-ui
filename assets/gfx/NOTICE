@@ -1,13 +1,28 @@
-Graphics assets for the scene lane.
+Graphics assets for the scene lane. All of them are CC0.
 
-Packaged at runtime, not stored in this directory:
-- @pmndrs/assets 1.7.0, license CC0-1.0 (https://github.com/pmndrs/assets).
-  Its HDRIs are Poly Haven captures, resized and converted by that package.
-  Poly Haven: https://polyhaven.com/license (CC0). Credit Poly Haven when you show a frame.
+Photoscanned models, 1k glTF, fetched by scripts/gfx-fetch.mjs (not stored in git):
+Poly Haven, https://polyhaven.com/license (CC0). The fetch script sends a
+User-Agent and does not call their API from the sandbox.
+- Street Lamp 01 (Josh Dean) https://polyhaven.com/a/street_lamp_01
+- Barrel 01 https://polyhaven.com/a/Barrel_01
+- Wine Barrel 01 https://polyhaven.com/a/wine_barrel_01
+- Wooden Crate 01 https://polyhaven.com/a/wooden_crate_01
+- Utility Box 01 https://polyhaven.com/a/utility_box_01
+- Painted Wooden Bench https://polyhaven.com/a/painted_wooden_bench
+- Concrete Road Barrier https://polyhaven.com/a/concrete_road_barrier
+- Covered Car https://polyhaven.com/a/covered_car
+- Fire Hydrant (Goncalo Felicio) https://polyhaven.com/a/fire_hydrant
+- Rollershutter Window 01 https://polyhaven.com/a/rollershutter_window_01
 
-Files you add under this directory must be CC0 or an equivalent public-domain
-dedication. Record the source URL and license in MANIFEST.json before adding
-one. Do not add CC-BY-NC, Khronos sample models, or other non-commercial assets.
+PBR textures, 1K JPG, Color + NormalGL + Roughness only:
+ambientCG, https://docs.ambientcg.com/license/ (CC0).
+- Asphalt031, Bricks097, Concrete034, Metal049A, Facade021A
 
-The kit does not hotlink dl.polyhaven.org. Copying a small CC0 set onto the
-static origin (scripts/gfx-static.mjs) is the target path.
+Glass on the facades is a physical material in the kit, not a texture.
+There is no ambientCG glass category. The sky is still the packaged Poly Haven
+HDRI from @pmndrs/assets (CC0) when the origin has no .hdr file.
+
+Kenney packs were removed from this lane. They are CC0, and they read as
+flat-shaded toys against a photographic sky.
+
+KTX2 and meshopt are not used. The size budget is the 1k tier above.
