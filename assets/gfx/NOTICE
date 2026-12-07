@@ -11,3 +11,21 @@ one. Do not add CC-BY-NC, Khronos sample models, or other non-commercial assets.
 
 The kit does not hotlink dl.polyhaven.org. Copying a small CC0 set onto the
 static origin (scripts/gfx-static.mjs) is the target path.
+
+Catalog models (fetched by scripts/gfx-fetch.mjs, not stored in git):
+
+- Kenney City Kit (Commercial) 2.1, Car Kit 3.1, City Kit (Roads) 2.2,
+  Nature Kit 2.1, Blocky Characters 2.0.
+  License: CC0 1.0. https://kenney.nl . Credit is appreciated, not required.
+  Each zip's License.txt is checked for "Creative Commons Zero, CC0" before
+  extract, and the sha256 is pinned in catalog.json.
+
+Not included, on purpose:
+
+- Quaternius packs now use the Quaternius Asset License, which forbids
+  redistributing the files themselves. They are not on this origin.
+- Khronos glTF sample models have per-file licenses. None were added.
+- Poly Haven and ambientCG remain CC0. Their photogrammetry and PBR sets
+  were not mixed into this low-poly catalog, because they fight the Kenney
+  atlas. The interim HDRIs from @pmndrs/assets are still Poly Haven, CC0.
+

@@ -121,6 +121,13 @@ export function routeToolbox(answers: Answers | null | undefined, error?: unknow
   const [design, designP] = bestDesign(answers.design);
   evidence['design.best'] = r3(designP);
   const designUnclear = designP < t.PICK || (!Number.isNaN(unclearP) && unclearP >= t.DESIGN_UNCLEAR);
+  const registryP = num(answers.render.probabilities?.registry);
+  const sandboxP = num(answers.render.probabilities?.sandboxed_react);
+  const uiP = Math.max(Number.isNaN(registryP) ? -1 : registryP, Number.isNaN(sandboxP) ? -1 : sandboxP);
+  // A landing page or a map that names what it shows should not stop to ask
+  // who it is for. Vague prompts stay below UI_SPECIFIC and still ask.
+  const concreteUi = sceneP < t.SCENE_PICK && uiP >= 0.45 && answers.specificity.score >= t.UI_SPECIFIC;
+  if (concreteUi) evidence.concrete_ui = 1;
 
   if (!ctx.answered) {
     if (answers.specificity.score < t.MARGIN) {
@@ -129,10 +136,13 @@ export function routeToolbox(answers: Answers | null | undefined, error?: unknow
         ['data_source', answers.miss_data.noul],
         ['primary_action', answers.miss_action.noul],
       ];
-      const [slot, p] = missing.reduce((best, cur) => (cur[1] > best[1] ? cur : best));
-      if (p >= t.MISSING) return { kind: 'ask', slot, prompt: ASK[slot], evidence };
+      const pool = concreteUi ? missing.filter(([slot]) => slot !== 'audience') : missing;
+      if (pool.length) {
+        const [slot, p] = pool.reduce((best, cur) => (cur[1] > best[1] ? cur : best));
+        if (p >= t.MISSING) return { kind: 'ask', slot, prompt: ASK[slot], evidence };
+      }
     }
-    if (designUnclear) return { kind: 'ask', slot: 'audience', prompt: ASK.audience, evidence };
+    if (designUnclear && !concreteUi) return { kind: 'ask', slot: 'audience', prompt: ASK.audience, evidence };
   } else if (designP < t.PICK_AFTER) {
     // One answer is all we ask for. If the style is still a guess, hold instead of looping.
     return { kind: 'hold', reason: 'low_confidence', evidence };
@@ -152,7 +162,6 @@ export function routeToolbox(answers: Answers | null | undefined, error?: unknow
   // Render path. Code rule first: a component the registry cannot draw means the sandbox.
   // Otherwise use the registry only when Jev is confident it fits; when unsure, the sandboxed
   // React lane is the safe default because it can draw anything and is still isolated.
-  const registryP = num(answers.render.probabilities?.registry);
   const renderMode: RenderMode = components.some((c) => NEEDS_SANDBOX.has(c)) || !(registryP >= t.RENDER_PICK) ? 'sandboxed_react' : 'registry';
   evidence['render.registry'] = r3(registryP);
 

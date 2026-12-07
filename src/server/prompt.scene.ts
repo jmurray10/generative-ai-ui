@@ -26,7 +26,11 @@ createStage(canvas, { recipe, tone, quality }) returns a stage:
 - quality is 'high', 'mid', 'low', or 'auto'. Use 'high' unless the scene is huge.
 - stage.env(name, { background: true }) loads a CC0 HDRI. Names: venice_sunset, city, sunset, dawn, sunrise, night, sky, forest, park, studio, warehouse, lobby, apartment, workshop, hall, lab, esplanade, bridge.
 - stage.mat(name, { repeat: [x, y], color }) returns a PBR material. Names: brick_wall, concrete, glass, asphalt_wet, metal, wood, grass, rock, plaster, water.
-- stage.model('suzi' | 'bunny') returns a CC0 glTF object (Suzanne, Stanford bunny). Do not load any other model URL.
+- stage.asset(id, { at: [x, y, z], yaw, height }) places a catalog model. Ids: building_a, building_b, building_c, building_d, building_e, building_f, skyscraper_a, skyscraper_b, awning, sedan, taxi, van, police, streetlight, traffic_light, sign_stop, sign_street, tree_oak, tree_pine, tree_default, person_a, person_b. All are CC0 (Kenney). Do not load any other model URL.
+- stage.repeat(id, [{ at, yaw, height }, ...]) places one catalog model several times. Clones share geometry. Stay under 48 catalog instances.
+- stage.street() builds a city block from that catalog: buildings, cars, trees, signs, two people. Call it for a city, then add only what the prompt still needs via stage.asset.
+- Buildings, vehicles, people, trees, and street furniture MUST be catalog ids. A box, capsule, or sphere is not a taxi, a storefront, a person, or a building. Primitives are only for the road surface, sidewalks, and invisible layout.
+- The kit adds Time of day and Haze sliders. Do not rebuild them. stage.setTime(hours) and stage.setHaze(0 to 1) are the same controls.
 - stage.post('cinematic' | 'clean' | 'lite' | 'none').
 - stage.onFrame((dt) => { ... }) for motion. Respect prefers-reduced-motion: the kit already stops its own dolly.
 - stage.expose() so the host can capture a frame and the agent can pause the camera.

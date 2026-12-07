@@ -51,6 +51,52 @@ const HDRI = {
 /** CC0 glTF packaged as JS modules. Not Khronos sample models. */
 const MODELS = { suzi: 'suzi', bunny: 'bunny' };
 
+/**
+ * Curated catalog. Ids match assets/gfx/catalog.json. Files are served from
+ * GFX_ORIGIN (scripts/gfx-fetch.mjs). Clones share one template's geometry.
+ * A hard cap keeps a street from turning into an unbounded draw list.
+ */
+const CATALOG = {
+  building_a: { file: 'models/city/building-a.glb', role: 'building' },
+  building_b: { file: 'models/city/building-b.glb', role: 'building' },
+  building_c: { file: 'models/city/building-c.glb', role: 'building' },
+  building_d: { file: 'models/city/building-d.glb', role: 'building' },
+  building_e: { file: 'models/city/building-e.glb', role: 'building' },
+  building_f: { file: 'models/city/building-f.glb', role: 'building' },
+  skyscraper_a: { file: 'models/city/building-skyscraper-a.glb', role: 'building' },
+  skyscraper_b: { file: 'models/city/building-skyscraper-b.glb', role: 'building' },
+  awning: { file: 'models/city/detail-awning.glb', role: 'prop' },
+  sedan: { file: 'models/cars/sedan.glb', role: 'vehicle' },
+  taxi: { file: 'models/cars/taxi.glb', role: 'vehicle' },
+  van: { file: 'models/cars/van.glb', role: 'vehicle' },
+  police: { file: 'models/cars/police.glb', role: 'vehicle' },
+  streetlight: { file: 'models/roads/light-square.glb', role: 'prop' },
+  traffic_light: { file: 'models/roads/traffic-light.glb', role: 'prop' },
+  sign_stop: { file: 'models/roads/road-sign-stop.glb', role: 'prop' },
+  sign_street: { file: 'models/roads/road-sign-street.glb', role: 'prop' },
+  tree_oak: { file: 'models/nature/tree_oak.glb', role: 'tree' },
+  tree_pine: { file: 'models/nature/tree_pineDefaultA.glb', role: 'tree' },
+  tree_default: { file: 'models/nature/tree_default.glb', role: 'tree' },
+  person_a: { file: 'models/people/character-a.glb', role: 'person' },
+  person_b: { file: 'models/people/character-b.glb', role: 'person' },
+};
+const ROLE_HEIGHT = { building: 9, vehicle: 1.55, tree: 4.5, prop: 3.2, person: 1.75 };
+const CATALOG_BUDGET = 48;
+const catalogTemplates = new Map();
+
+function gfxOrigin() {
+  const raw = typeof window.__GFX_ORIGIN__ === 'string' ? window.__GFX_ORIGIN__ : '';
+  return raw.replace(/\/$/, '');
+}
+
+function loadGltf(url) {
+  return new Promise((resolve, reject) => {
+    const loader = new GLTFLoader();
+    loader.setCrossOrigin('anonymous');
+    loader.load(url, resolve, undefined, reject);
+  });
+}
+
 const RECIPE = {
   city_street: { hdri: 'venice_sunset', post: 'cinematic', fog: 0.012, fogColor: '#1a140f', eye: [0, 1.65, 10], look: [0, 1.4, -6] },
   landscape: { hdri: 'sunset', post: 'clean', fog: 0.008, fogColor: '#c4b19a', eye: [0, 8, 18], look: [0, 2, 0] },
@@ -275,10 +321,13 @@ async function loadHdri(name) {
       const parsed = new RGBELoader().parse(await res.arrayBuffer());
       tex = textureFromParsed(parsed, true);
     } catch (e) {
-      degraded = true;
+      tex = null;
     }
   }
-  if (!tex) tex = await loadPackagedExr(stem);
+  if (!tex) {
+    try { tex = await loadPackagedExr(stem); }
+    catch (e) { degraded = true; }
+  }
   const record = { tex, degraded };
   hdriCache.set(key, record);
   return record;
@@ -353,6 +402,33 @@ function median(xs) {
   return s[Math.floor(s.length / 2)];
 }
 
+function mountHud(stage) {
+  if (document.getElementById('gfx-controls')) return;
+  const bar = document.createElement('div');
+  bar.id = 'gfx-controls';
+  bar.style.cssText = 'position:absolute;left:12px;top:12px;z-index:2;display:flex;gap:12px;padding:8px 10px;background:rgba(12,10,8,0.72);color:#f4efe6;font:12px/1.2 ui-sans-serif,system-ui,sans-serif;border-radius:8px';
+  function slider(label, min, max, step, value, onInput) {
+    const wrap = document.createElement('label');
+    wrap.style.cssText = 'display:flex;align-items:center;gap:6px';
+    wrap.appendChild(document.createTextNode(label));
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = String(min);
+    input.max = String(max);
+    input.step = String(step);
+    input.value = String(value);
+    input.setAttribute('aria-label', label);
+    input.addEventListener('input', () => onInput(Number(input.value)));
+    wrap.appendChild(input);
+    return wrap;
+  }
+  bar.appendChild(slider('Time of day', 0, 24, 0.1, 18, (v) => stage.setTime(v)));
+  bar.appendChild(slider('Haze', 0, 1, 0.01, 0.2, (v) => stage.setHaze(v)));
+  (document.body || document.documentElement).appendChild(bar);
+  stage.setTime(18);
+  stage.setHaze(0.2);
+}
+
 export async function createStage(canvas, options) {
   if (!canvas) throw new Error('createStage needs a canvas');
   const opts = options || {};
@@ -405,6 +481,8 @@ export async function createStage(canvas, options) {
     sun,
     envMap: null,
     degraded: false,
+    catalogReady: false,
+    catalogCount: 0,
     motion: !reducedMotion(),
     composer: null,
     bloom: null,
@@ -548,6 +626,27 @@ export async function createStage(canvas, options) {
     report.errors = errors.slice();
     report.webgl = true;
     report.degraded = stage.degraded === true;
+    let catalogInstances = 0;
+    let primitiveMeshes = 0;
+    scene.traverse((obj) => {
+      if (!obj.isMesh) return;
+      if (obj.userData && obj.userData.gfxCatalog) catalogInstances += 1;
+      else if (obj.userData && obj.userData.gfxGround) return;
+      else primitiveMeshes += 1;
+    });
+    report.catalogInstances = catalogInstances;
+    report.primitiveMeshes = primitiveMeshes;
+    report.catalogReady = stage.catalogReady === true;
+    try {
+      const shot = document.createElement('canvas');
+      const src = renderer.domElement;
+      const scale = Math.min(1, 480 / Math.max(1, src.width));
+      shot.width = Math.max(2, Math.round(src.width * scale));
+      shot.height = Math.max(2, Math.round(src.height * scale));
+      shot.getContext('2d').drawImage(src, 0, 0, shot.width, shot.height);
+      const jpeg = shot.toDataURL('image/jpeg', 0.6).split(',')[1];
+      if (jpeg && jpeg.length <= 400000) report.jpeg = jpeg;
+    } catch (e) { /* a tainted canvas still has a histogram */ }
     try { parent.postMessage({ __gfxReport: report }, '*'); } catch (e) { /* parent may be absent */ }
     return report;
   };
@@ -562,12 +661,137 @@ export async function createStage(canvas, options) {
           params: { value: 'number' },
           run: (args) => { stage.tune([{ action: 'set_exposure', arg: String(args && args.value) }]); return 'exposure ' + renderer.toneMappingExposure; },
         },
+        setTimeOfDay: {
+          description: 'Set the time of day, 0 to 24',
+          params: { hours: 'number' },
+          run: (args) => { stage.setTime(args && args.hours); return 'time ' + args.hours; },
+        },
+        setHaze: {
+          description: 'Set fog density from 0 (clear) to 1 (thick)',
+          params: { amount: 'number' },
+          run: (args) => { stage.setHaze(args && args.amount); return 'haze ' + args.amount; },
+        },
       });
     }
     window.genui = window.genui || {};
     window.genui.capture = () => stage.capture();
     return stage;
   };
+  async function templateFor(id) {
+    if (catalogTemplates.has(id)) return catalogTemplates.get(id);
+    const spec = CATALOG[id];
+    if (!spec) throw new Error('unknown catalog asset ' + id);
+    const base = gfxOrigin();
+    if (!base) throw new Error('GFX_ORIGIN is not set');
+    const gltf = await loadGltf(base + '/' + spec.file);
+    catalogTemplates.set(id, gltf.scene);
+    stage.catalogReady = true;
+    return gltf.scene;
+  }
+
+  function fitHeight(root, height) {
+    root.scale.set(1, 1, 1);
+    root.position.set(0, 0, 0);
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    const h = Math.max(0.001, box.max.y - box.min.y);
+    const s = height / h;
+    root.scale.multiplyScalar(s);
+    root.updateMatrixWorld(true);
+    const fitted = new THREE.Box3().setFromObject(root);
+    root.position.x -= (fitted.min.x + fitted.max.x) / 2;
+    root.position.z -= (fitted.min.z + fitted.max.z) / 2;
+    root.position.y -= fitted.min.y;
+  }
+
+  stage.asset = async (id, opts) => {
+    if (stage.catalogCount >= CATALOG_BUDGET) throw new Error('catalog budget of ' + CATALOG_BUDGET + ' reached');
+    const spec = CATALOG[id];
+    const src = await templateFor(id);
+    const clone = src.clone(true);
+    const height = opts && opts.height ? opts.height : ROLE_HEIGHT[spec.role] || 2;
+    fitHeight(clone, height);
+    const wrap = new THREE.Group();
+    wrap.add(clone);
+    const at = (opts && opts.at) || [0, 0, 0];
+    wrap.position.set(at[0], at[1] || 0, at[2] || 0);
+    if (opts && opts.yaw) wrap.rotation.y = opts.yaw;
+    wrap.traverse((obj) => {
+      if (!obj.isMesh) return;
+      obj.userData.gfxCatalog = id;
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+    });
+    stage.scene.add(wrap);
+    stage.catalogCount += 1;
+    return wrap;
+  };
+
+  /** Place the same catalog model at several points. Clones share the template geometry. */
+  stage.repeat = async (id, placements) => {
+    const list = Array.isArray(placements) ? placements : [];
+    const out = [];
+    for (let i = 0; i < list.length; i++) out.push(await stage.asset(id, list[i]));
+    return out;
+  };
+
+  stage.street = async () => {
+    const road = await stage.mat('asphalt_wet', { repeat: [12, 12] });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), road);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    ground.userData.gfxGround = true;
+    stage.scene.add(ground);
+    const walkMat = await stage.mat('concrete', { repeat: [8, 1] });
+    for (const side of [-1, 1]) {
+      const walk = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 40), walkMat);
+      walk.position.set(side * 5.4, 0.05, -12);
+      walk.receiveShadow = true;
+      walk.userData.gfxGround = true;
+      stage.scene.add(walk);
+    }
+    const buildings = ['building_a', 'building_b', 'skyscraper_a', 'building_c', 'building_d', 'skyscraper_b', 'building_e', 'building_f'];
+    for (let i = 0; i < buildings.length; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const z = -2 - Math.floor(i / 2) * 8;
+      await stage.asset(buildings[i], {
+        at: [side * 9, 0, z],
+        yaw: side < 0 ? Math.PI / 2 : -Math.PI / 2,
+        height: 7 + (i % 3) * 3,
+      });
+    }
+    await stage.asset('taxi', { at: [-1.5, 0, -6], yaw: 0, height: 1.55 });
+    await stage.asset('sedan', { at: [1.6, 0, -16], yaw: Math.PI, height: 1.55 });
+    await stage.asset('van', { at: [-1.4, 0, -24], yaw: 0, height: 1.8 });
+    await stage.repeat('tree_oak', [{ at: [-5.5, 0, -3], height: 4.2 }, { at: [5.5, 0, -11], height: 4.6 }]);
+    await stage.repeat('streetlight', [{ at: [-4.2, 0, -8], height: 4 }, { at: [4.2, 0, -18], height: 4 }]);
+    await stage.asset('sign_stop', { at: [4.4, 0, -1], height: 2.4 });
+    await stage.asset('sign_street', { at: [-4.4, 0, -14], height: 2.6 });
+    await stage.asset('person_a', { at: [-4.8, 0, -5], yaw: 0.4, height: 1.75 });
+    await stage.asset('person_b', { at: [4.8, 0, -9], yaw: -0.6, height: 1.75 });
+    await stage.asset('awning', { at: [-8.2, 2.2, -2], height: 1.2 });
+    return stage;
+  };
+
+  stage.setTime = (hours) => {
+    const t = ((Number(hours) % 24) + 24) % 24;
+    const ang = ((t - 6) / 12) * Math.PI;
+    const elev = Math.sin(ang);
+    sun.position.set(Math.cos(ang) * 22, Math.max(0.5, elev) * 24, 8);
+    const warm = t < 8 || t > 17;
+    sun.color.set(warm ? '#ffb27a' : '#fff2dc');
+    sun.intensity = elev > 0.12 ? 2.3 : 0.4;
+    renderer.toneMappingExposure = elev > 0.12 ? 1 : 0.82;
+    return stage;
+  };
+
+  stage.setHaze = (amount) => {
+    const v = clamp(Number(amount), 0, 1);
+    if (!scene.fog || !('density' in scene.fog)) scene.fog = new THREE.FogExp2(recipe.fogColor, 0.004);
+    scene.fog.density = 0.002 + v * 0.045;
+    return stage;
+  };
+
   stage.start = () => {
     if (stage.running) return stage;
     stage.running = true;
@@ -630,6 +854,7 @@ export async function createStage(canvas, options) {
   }
   stage.start();
   stage.expose();
+  mountHud(stage);
   current = stage;
   window.__gfxStage = stage;
   return stage;

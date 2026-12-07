@@ -44,8 +44,16 @@ test('the inlined kit matches kit.js and the import rewrite is quote-safe', () =
   const js = readFileSync(fileURLToPath(new URL('./gfx/kit.js', import.meta.url)), 'utf8');
   assert.equal(GFX_KIT_SOURCE, js);
   assert.match(js, /CC0/);
-  assert.doesNotMatch(js, /loader\.load\(/);
+  assert.doesNotMatch(js, /new EXRLoader\(\)\.load|new RGBELoader\(\)\.load/);
   const rewritten = rewriteGfxImport('import { createStage } from "genui/gfx";\nimport x from \'genui/gfx\';', 'blob:null/kit');
   assert.equal(rewritten.includes('genui/gfx'), false);
   assert.match(rewritten, /blob:null\/kit/);
+});
+
+test('the kit catalog ids match catalog.json', () => {
+  const js = readFileSync(fileURLToPath(new URL('./gfx/kit.js', import.meta.url)), 'utf8');
+  const catalog = JSON.parse(readFileSync(fileURLToPath(new URL('../../../assets/gfx/catalog.json', import.meta.url)), 'utf8')) as { assets: { id: string; file: string }[] };
+  for (const asset of catalog.assets) {
+    assert.match(js, new RegExp(`${asset.id}: \\{ file: '${asset.file}'`));
+  }
 });

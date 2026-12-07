@@ -14,6 +14,7 @@
     "start": "tsx src/server/index.ts",
     "preview": "vite preview",
     "e2e": "node scripts/e2e.mjs",
+    "gfx:fetch": "node scripts/gfx-fetch.mjs",
     "test:gfx-live": "tsx scripts/gfx-live.ts",
     "test:gfx-render": "tsx scripts/gfx-render.mjs",
     "voice": "node scripts/voice-agent.mjs"

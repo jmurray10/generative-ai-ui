@@ -84,5 +84,18 @@ test('critiqueFrame does not call a vision model unless GFX_CRITIQUE=live', asyn
   const out = await critiqueFrame({ report: { bins, mean: 0.4, webgl: true, frameMs: 10, errors: [], jpeg: 'abc' }, pass: 0 }, {});
   assert.equal(out.status, 'pass');
   assert.equal(out.vision.ran, false);
-  assert.match(out.vision.reason ?? '', /GFX_CRITIQUE/);
+  assert.match(out.vision.reason ?? '', /XAI_API_KEY/);
+  assert.equal((await import('./critique.ts')).visionMode({}), 'no-key');
+  assert.equal((await import('./critique.ts')).visionMode({ GFX_CRITIQUE: 'off', XAI_API_KEY: 'k' }), 'off');
+  assert.equal((await import('./critique.ts')).visionMode({ XAI_API_KEY: 'k' }), 'on');
+});
+
+test('a catalog scene of primitives is rejected even when the frame is bright', () => {
+  const bins = new Array(16).fill(0);
+  bins[4] = 0.2;
+  bins[6] = 0.5;
+  bins[8] = 0.3;
+  const d = judgeLuma({ bins, mean: 0.4, webgl: true, frameMs: 12, errors: [], catalogReady: true, catalogInstances: 0, primitiveMeshes: 12 }, 0);
+  assert.equal(d.status, 'needs_human');
+  assert.match(d.notes.join(' '), /primitives/);
 });

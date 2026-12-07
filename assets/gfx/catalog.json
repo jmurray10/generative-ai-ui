@@ -1,0 +1,69 @@
+{
+  "note": "Curated CC0 catalog. Binaries are not in git. node scripts/gfx-fetch.mjs downloads them into assets/gfx/models and checks each zip's license text and sha256. The kit ids must match this file.",
+  "packs": [
+    {
+      "id": "kenney-city-kit-commercial",
+      "kenney": "assets/city-kit-commercial",
+      "sha256": "f8b09b081c2bb88bcc126e2dec1cb40fd0dad7e7e591b6c26aaefe96fb35276b",
+      "license": "CC0-1.0",
+      "credit": "Kenney (kenney.nl), City Kit (Commercial) 2.1",
+      "source": "https://kenney.nl/assets/city-kit-commercial"
+    },
+    {
+      "id": "kenney-car-kit",
+      "kenney": "assets/car-kit",
+      "sha256": "fac7dacac5c7874348cf19729af3ef205f3d366493edaf0a827d93f4fdf3d0c4",
+      "license": "CC0-1.0",
+      "credit": "Kenney (kenney.nl), Car Kit 3.1",
+      "source": "https://kenney.nl/assets/car-kit"
+    },
+    {
+      "id": "kenney-city-kit-roads",
+      "kenney": "assets/city-kit-roads",
+      "sha256": "374a4552115cbd11b4ec5c930ee31a533562dc78a09af249a655d03f7ea3b959",
+      "license": "CC0-1.0",
+      "credit": "Kenney (kenney.nl), City Kit (Roads) 2.2",
+      "source": "https://kenney.nl/assets/city-kit-roads"
+    },
+    {
+      "id": "kenney-nature-kit",
+      "kenney": "assets/nature-kit",
+      "sha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+      "license": "CC0-1.0",
+      "credit": "Kenney (kenney.nl), Nature Kit 2.1",
+      "source": "https://kenney.nl/assets/nature-kit"
+    },
+    {
+      "id": "kenney-blocky-characters",
+      "kenney": "assets/blocky-characters",
+      "sha256": "5e123859aa0c1598342b600c6db197024a1d63eb9ec531398b310725f589887e",
+      "license": "CC0-1.0",
+      "credit": "Kenney (kenney.nl), Blocky Characters 2.0",
+      "source": "https://kenney.nl/assets/blocky-characters"
+    }
+  ],
+  "assets": [
+    { "id": "building_a", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-a.glb", "file": "models/city/building-a.glb", "textureFrom": "Models/GLB format/Textures/colormap.png", "textureTo": "models/city/Textures/colormap.png" },
+    { "id": "building_b", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-b.glb", "file": "models/city/building-b.glb" },
+    { "id": "building_c", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-c.glb", "file": "models/city/building-c.glb" },
+    { "id": "building_d", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-d.glb", "file": "models/city/building-d.glb" },
+    { "id": "building_e", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-e.glb", "file": "models/city/building-e.glb" },
+    { "id": "building_f", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-f.glb", "file": "models/city/building-f.glb" },
+    { "id": "skyscraper_a", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-skyscraper-a.glb", "file": "models/city/building-skyscraper-a.glb" },
+    { "id": "skyscraper_b", "role": "building", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/building-skyscraper-b.glb", "file": "models/city/building-skyscraper-b.glb" },
+    { "id": "awning", "role": "prop", "pack": "kenney-city-kit-commercial", "zipPath": "Models/GLB format/detail-awning.glb", "file": "models/city/detail-awning.glb" },
+    { "id": "sedan", "role": "vehicle", "pack": "kenney-car-kit", "zipPath": "Models/GLB format/sedan.glb", "file": "models/cars/sedan.glb", "textureFrom": "Models/GLB format/Textures/colormap.png", "textureTo": "models/cars/Textures/colormap.png" },
+    { "id": "taxi", "role": "vehicle", "pack": "kenney-car-kit", "zipPath": "Models/GLB format/taxi.glb", "file": "models/cars/taxi.glb" },
+    { "id": "van", "role": "vehicle", "pack": "kenney-car-kit", "zipPath": "Models/GLB format/van.glb", "file": "models/cars/van.glb" },
+    { "id": "police", "role": "vehicle", "pack": "kenney-car-kit", "zipPath": "Models/GLB format/police.glb", "file": "models/cars/police.glb" },
+    { "id": "streetlight", "role": "prop", "pack": "kenney-city-kit-roads", "zipPath": "Models/GLB format/light-square.glb", "file": "models/roads/light-square.glb", "textureFrom": "Models/GLB format/Textures/colormap.png", "textureTo": "models/roads/Textures/colormap.png" },
+    { "id": "traffic_light", "role": "prop", "pack": "kenney-city-kit-roads", "zipPath": "Models/GLB format/traffic-light.glb", "file": "models/roads/traffic-light.glb" },
+    { "id": "sign_stop", "role": "prop", "pack": "kenney-city-kit-roads", "zipPath": "Models/GLB format/road-sign-stop.glb", "file": "models/roads/road-sign-stop.glb" },
+    { "id": "sign_street", "role": "prop", "pack": "kenney-city-kit-roads", "zipPath": "Models/GLB format/road-sign-street.glb", "file": "models/roads/road-sign-street.glb" },
+    { "id": "tree_oak", "role": "tree", "pack": "kenney-nature-kit", "zipPath": "Models/GLTF format/tree_oak.glb", "file": "models/nature/tree_oak.glb" },
+    { "id": "tree_pine", "role": "tree", "pack": "kenney-nature-kit", "zipPath": "Models/GLTF format/tree_pineDefaultA.glb", "file": "models/nature/tree_pineDefaultA.glb" },
+    { "id": "tree_default", "role": "tree", "pack": "kenney-nature-kit", "zipPath": "Models/GLTF format/tree_default.glb", "file": "models/nature/tree_default.glb" },
+    { "id": "person_a", "role": "person", "pack": "kenney-blocky-characters", "zipPath": "Models/GLB format/character-a.glb", "file": "models/people/character-a.glb", "textureFrom": "Models/GLB format/Textures/texture-a.png", "textureTo": "models/people/Textures/texture-a.png" },
+    { "id": "person_b", "role": "person", "pack": "kenney-blocky-characters", "zipPath": "Models/GLB format/character-b.glb", "file": "models/people/character-b.glb", "textureFrom": "Models/GLB format/Textures/texture-b.png", "textureTo": "models/people/Textures/texture-b.png" }
+  ]
+}

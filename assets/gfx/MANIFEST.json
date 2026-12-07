@@ -1,5 +1,5 @@
 {
-  "note": "No binaries are stored in git. Serve this directory with scripts/gfx-static.mjs and set GFX_ORIGIN to that origin. Every file added here must be CC0 or equivalent, with a source URL.",
+  "note": "No binaries are stored in git. node scripts/gfx-fetch.mjs fills models/ from the CC0 packs pinned in catalog.json. Serve this directory with scripts/gfx-static.mjs and set GFX_ORIGIN to that origin.",
   "layout": {
     "hdri": "hdri/<stem>.hdr (Radiance RGBE, 1k). Stems match the kit catalog: venice, city, sunset, dawn, sunrise, night, sky, forest, park, studio, warehouse, lobby, apartment, workshop, hall, lab, esplanade, bridge.",
     "materials": "materials/<name>/{diff,normal,rough,metal}.jpg for brick_wall, concrete, glass, asphalt_wet, metal, wood, grass, rock, plaster, water.",

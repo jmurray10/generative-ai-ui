@@ -74,6 +74,12 @@ export interface LumaReport {
   width?: number;
   height?: number;
   degraded?: boolean;
+  /** Meshes placed from the CC0 catalog. */
+  catalogInstances?: number;
+  /** Meshes that are not catalog models and not the ground. */
+  primitiveMeshes?: number;
+  /** True once a catalog file actually loaded. */
+  catalogReady?: boolean;
 }
 
 export type CritiqueStatus = 'pass' | 'tune' | 'needs_human' | 'degraded';
@@ -185,6 +191,17 @@ export function judgeLuma(report: LumaReport, pass: number): CritiqueVerdict {
   }
   if (report.degraded) notes.push('Asset origin missed; the kit used the packaged fallback.');
   if (errors.length) notes.push(`Console: ${errors[0]}`);
+  const catalogInstances = finite(report.catalogInstances);
+  const primitiveMeshes = finite(report.primitiveMeshes);
+  const catalogFail = report.catalogReady === true
+    && !Number.isNaN(catalogInstances)
+    && catalogInstances < 4
+    && !Number.isNaN(primitiveMeshes)
+    && primitiveMeshes > catalogInstances;
+  if (catalogFail) notes.push('Most meshes are primitives. Buildings, vehicles, and people should come from the catalog.');
+  if (report.catalogReady === false) notes.push('The catalog origin did not load any models.');
+
+  if (catalogFail) return { status: 'needs_human', fixes: [], notes, bar };
 
   const imageBad = fixes.some((f) => f.action !== 'set_quality');
   if (pass >= 1 && (imageBad || errors.length)) {

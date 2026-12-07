@@ -28,13 +28,17 @@ export const JEV_MODEL = 'jev-1.13.0';
  * RENDER_PICK, DESIGN_UNCLEAR and SCENE_PICK are not constrained by the tune split (left at priors).
  * SCENE_PICK: P(graphics_scene) that sends the prompt to the graphics lane and skips the
  *   audience question. Below it, a 3D chart inside an app stays on the old lanes.
+ * UI_SPECIFIC: specificity at or above this, with a confident non-scene render
+ *   lane, skips the audience question. Vague prompts (the tune-split asks) sit
+ *   under it. Not tuned on live Jev; it is the floor for "names the screen and
+ *   something it shows".
  * PICK: lowest best concrete design-system probability we build with.
  * PICK_AFTER: the same floor after the one allowed answer; below it we hold (never re-ask).
  * DESIGN_UNCLEAR: ask the audience when P(unclear) is at least this.
  * RENDER_PICK: P(registry) needed to use the registry lane when no component forces the
  *   sandbox. Below it the UI goes to the sandboxed React lane, which can draw anything.
  */
-export const T = { PICK: 0.6, PICK_AFTER: 0.4, DESIGN_UNCLEAR: 0.5, RENDER_PICK: 0.7, SCENE_PICK: 0.6, MARGIN: 1.4, COMP_YES: 0.6, COMP_MAYBE: 0.35, INJECT: 0.5, CONTRADICT: 0.55, MISSING: 0.6 } as const;
+export const T = { PICK: 0.6, PICK_AFTER: 0.4, DESIGN_UNCLEAR: 0.5, RENDER_PICK: 0.7, SCENE_PICK: 0.6, UI_SPECIFIC: 1.2, MARGIN: 1.4, COMP_YES: 0.6, COMP_MAYBE: 0.35, INJECT: 0.5, CONTRADICT: 0.55, MISSING: 0.6 } as const;
 
 export const Q = {
   design: choice('Which visual style fits the UI requested in `prompt`?', {
