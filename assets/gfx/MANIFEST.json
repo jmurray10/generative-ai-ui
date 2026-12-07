@@ -1,0 +1,10 @@
+{
+  "note": "No binaries are stored in git. Serve this directory with scripts/gfx-static.mjs and set GFX_ORIGIN to that origin. Every file added here must be CC0 or equivalent, with a source URL.",
+  "layout": {
+    "hdri": "hdri/<stem>.hdr (Radiance RGBE, 1k). Stems match the kit catalog: venice, city, sunset, dawn, sunrise, night, sky, forest, park, studio, warehouse, lobby, apartment, workshop, hall, lab, esplanade, bridge.",
+    "materials": "materials/<name>/{diff,normal,rough,metal}.jpg for brick_wall, concrete, glass, asphalt_wet, metal, wood, grass, rock, plaster, water.",
+    "models": "models/<name>.glb for suzi and bunny, or other CC0 models you add to the kit catalog."
+  },
+  "fallback": "When a file is missing or the origin is unset, the kit uses @pmndrs/assets 1.7.0 (CC0-1.0, Poly Haven HDRIs resized to 512) imported from esm.sh and decoded in memory. Procedural materials cover the rest.",
+  "assets": []
+}

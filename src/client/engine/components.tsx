@@ -12,6 +12,9 @@ import { isStepAligned, parseTypedNumber, sliderBounds } from './slider';
 import { useGenState } from './state';
 import { controlHub, parseFrameActions } from './control';
 import type { UIAction } from '../../shared/spec';
+import { artifactCsp, artifactFramePolicy } from './artifact-csp';
+import { buildGfxDoc, type GfxDocOptions } from './gfx-doc';
+import { useGfxCritique } from './gfx-host';
 
 type Props = Record<string, any> & { children?: React.ReactNode };
 
@@ -545,17 +548,7 @@ const WIDGET_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'u
 // *inside that frame*: Babel's `new Function` ('unsafe-eval') and the module lane's
 // `import(blob:)` ('blob:'). connect-src is the CDN hosts plus the public data APIs
 // named in the system prompt — not every https origin.
-const ARTIFACT_CSP = [
-  "default-src 'none'",
-  "script-src 'unsafe-inline' 'unsafe-eval' blob: https://unpkg.com https://cdn.tailwindcss.com https://esm.sh",
-  "style-src 'unsafe-inline' https://cdn.tailwindcss.com https://fonts.googleapis.com",
-  "img-src data: blob: https://unpkg.com https://cdn.tailwindcss.com https://esm.sh",
-  "font-src data: https://cdn.tailwindcss.com https://esm.sh https://fonts.gstatic.com",
-  "connect-src https://unpkg.com https://cdn.tailwindcss.com https://esm.sh https://api.open-meteo.com https://api.coingecko.com https://api.github.com",
-  "worker-src blob:",
-  "form-action 'none'",
-  "base-uri 'none'",
-].join('; ');
+const ARTIFACT_CSP = artifactCsp();
 
 function neutralizeClosers(source: string): string {
   return source.replace(/<\/(script|style)/gi, '<\\/$1');
@@ -746,35 +739,53 @@ function buildModuleDoc(code: string): string {
     '</head><body><div id="root"></div><script>' + ARTIFACT_SHIM + '</script><script>' + runner + '</script></body></html>';
 }
 
-export function buildArtifactDoc(code: string): string {
+export interface ArtifactDocOptions extends GfxDocOptions {
+  /** Server-stamped. The model cannot set this; validateSpec strips it. */
+  profile?: string;
+}
+
+export function buildArtifactDoc(code: string, opts?: ArtifactDocOptions): string {
+  if (opts?.profile === 'gfx') return buildGfxDoc(code, opts, ARTIFACT_SHIM);
   // ES `import` statements → module lane; otherwise the simple classic lane.
   const usesImports = /(^|[\n;])\s*import\s.+from\s/.test(code) || /(^|[\n;])\s*import\s+['"]/.test(code);
   return usesImports ? buildModuleDoc(code) : buildClassicDoc(code);
 }
 
-const ReactArtifact: React.FC<Props> = ({ code = '', height = 480, nodeId = 'artifact' }) => {
+const ReactArtifact: React.FC<Props> = ({ code = '', height = 480, nodeId = 'artifact', profile, gfxOrigin, recipe }) => {
   const ref = useRef<HTMLIFrameElement>(null);
   const [h, setH] = useState<number>(Number(height) || 480);
   // Grow to fit taller content, but never below the requested height: full-screen
   // scenes (fixed/absolute canvases) report almost no document height.
   const floor = Math.max(120, Number(height) || 480);
   const onHeight = React.useCallback((v: number) => setH(Math.max(floor, Math.min(2400, Math.round(v)))), [floor]);
-  const srcDoc = React.useMemo(() => buildArtifactDoc(String(code)), [code]);
+  const gfx = profile === 'gfx';
+  const srcDoc = React.useMemo(
+    () => buildArtifactDoc(String(code), gfx ? { profile: 'gfx', gfxOrigin: typeof gfxOrigin === 'string' ? gfxOrigin : undefined, recipe: typeof recipe === 'string' ? recipe : undefined } : undefined),
+    [code, gfx, gfxOrigin, recipe],
+  );
   const { navigated, onLoad } = useFrameBridge(ref, String(nodeId), srcDoc, onHeight);
+  const badge = useGfxCritique(ref, gfx && !navigated, srcDoc);
+  const frame = artifactFramePolicy(gfx ? 'gfx' : undefined);
   if (navigated) return <LeftFrame height={h} />;
   return (
-    <iframe
-      ref={ref}
-      onLoad={onLoad}
-      title="react-artifact"
-      sandbox="allow-scripts"
-      // No fullscreen: a frame that could cover the whole screen could pass for the app itself.
-      allow="autoplay; encrypted-media"
-      referrerPolicy="no-referrer"
-      srcDoc={srcDoc}
-      className="w-full rounded-xl border border-edge bg-canvas"
-      style={{ height: h }}
-    />
+    <div className="relative">
+      <iframe
+        ref={ref}
+        onLoad={onLoad}
+        title="react-artifact"
+        sandbox={frame.sandbox}
+        // No fullscreen: a frame that could cover the whole screen could pass for the app itself.
+        // Pointer lock is scenes only. It does not add a network origin.
+        allow={frame.allow}
+        referrerPolicy="no-referrer"
+        srcDoc={srcDoc}
+        className="w-full rounded-xl border border-edge bg-canvas"
+        style={{ height: h }}
+      />
+      {badge ? (
+        <p className="pointer-events-none absolute bottom-2 left-2 max-w-[90%] rounded bg-black/70 px-2 py-1 text-[11px] text-white">{badge}</p>
+      ) : null}
+    </div>
   );
 };
 

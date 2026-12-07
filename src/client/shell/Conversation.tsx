@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { DecisionEnvelope } from '../../shared/toolbox';
+import { RECIPE_LABEL } from '../../shared/gfx';
 import type { TranscriptLine } from '../voice/transcript';
 import type { VoiceStatus } from '../voice/useLiveVoice';
 
@@ -17,7 +18,7 @@ export type DecisionState =
 
 const SOURCE: Record<string, string> = { jev: 'Jev · TypeSafe', grok_fallback: 'Grok judge (Jev stand-in)', none: 'no router' };
 const STYLE: Record<string, string> = { editorial_serif: 'Editorial', ops_console: 'Ops console', soft_consumer: 'Consumer' };
-const LANE: Record<string, string> = { registry: 'Registry + state', sandboxed_react: 'React sandbox' };
+const LANE: Record<string, string> = { registry: 'Registry + state', sandboxed_react: 'React sandbox', graphics_scene: 'Graphics scene' };
 const PIECE: Record<string, string> = { stepper: 'stepper', table: 'table', drawer: 'drawer', citation_viewer: 'citations', approval_card: 'approval' };
 const HOLD: Record<string, string> = {
   unsafe_or_injection: 'Held: this prompt looks like it tries to override instructions or reach secrets.',
@@ -60,7 +61,14 @@ export const DecisionCard: React.FC<{
         <span className="font-mono text-[10px] text-muted tabular">{envelope.ms} ms</span>
       </div>
       <p className="mt-0.5 text-[11px] text-muted">by {SOURCE[envelope.source] ?? envelope.source}</p>
-      {d.kind === 'route' && (
+      {d.kind === 'route' && d.renderMode === 'graphics_scene' && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <Chip strong>{LANE.graphics_scene}</Chip>
+          <Chip>{RECIPE_LABEL[d.recipe]}</Chip>
+          <Chip>genui/gfx</Chip>
+        </div>
+      )}
+      {d.kind === 'route' && d.renderMode !== 'graphics_scene' && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           <Chip strong>{LANE[d.renderMode]}</Chip>
           <Chip>{STYLE[d.designSystem]} audience</Chip>

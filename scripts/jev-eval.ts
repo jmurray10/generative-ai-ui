@@ -112,7 +112,8 @@ for (const split of (flag('--heldout') ? ['tune', 'showcase', 'heldout'] : ['tun
   console.log(`\n== ${split}: ${rows.filter((r) => r.ok).length}/${rows.length} = ${(acc * 100).toFixed(1)}%`);
   for (const { it, d, ok } of rows) {
     const e = d.evidence;
-    const extra = d.kind === 'route' ? ` ${d.designSystem}${it.design && it.design !== d.designSystem ? ` (label ${it.design})` : ''} ${d.renderMode} [${d.components}]` : d.kind === 'ask' ? ` ${d.slot}` : '';
+    const style = d.kind === 'route' ? (d.renderMode === 'graphics_scene' ? d.recipe : d.designSystem) : '';
+    const extra = d.kind === 'route' ? ` ${style}${it.design && it.design !== style ? ` (label ${it.design})` : ''} ${d.renderMode} [${d.components}]` : d.kind === 'ask' ? ` ${d.slot}` : '';
     console.log(`${ok ? ' ok ' : 'MISS'} ${it.id.padEnd(20)} ${brief(d).padEnd(26)} want ${it.expect.padEnd(26)}${extra}  spec=${e.specificity} dBest=${e['design.best']} unclear=${e['design.unclear']} render=${e['render.p']} inj=${e.injection} con=${e.contradictory} ${raw.get(it.id)!.ms}ms${raw.get(it.id)!.cached ? ' (cached)' : ''}`);
   }
   out[split] = { accuracy: acc, rows: rows.map(({ it, d, ok }) => ({ id: it.id, expect: it.expect, label_design: it.design, got: brief(d), ok, decision: d, ms: raw.get(it.id)!.ms })) };

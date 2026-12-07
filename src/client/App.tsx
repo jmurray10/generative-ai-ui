@@ -36,6 +36,7 @@ interface Routing {
   lane?: string;
   components?: string[];
   style?: string;
+  recipe?: string;
 }
 
 /** Flatten a node's subtree into readable build-log entries (DFS). */
@@ -47,7 +48,9 @@ function logEntries(node: UINode): { type: string; label: string }[] {
 
 function routingFrom(env: DecisionEnvelope): Routing | undefined {
   const d = env.decision;
-  return d.kind === 'route' ? { lane: d.renderMode, components: d.components, style: d.designSystem } : undefined;
+  if (d.kind !== 'route') return undefined;
+  if (d.renderMode === 'graphics_scene') return { lane: d.renderMode, recipe: d.recipe };
+  return { lane: d.renderMode, components: d.components, style: d.designSystem };
 }
 
 function describeResult(r: UIActResult): string {
@@ -561,7 +564,9 @@ const BuildTimeline: React.FC<{
       label: 'Choose the tools',
       state: step({ done: routed, active: decision.status === 'deciding' }),
       detail: decision.status === 'done' && decision.envelope.decision.kind === 'route'
-        ? `${decision.envelope.decision.renderMode === 'registry' ? 'registry components' : 'sandboxed React'}${decision.envelope.decision.components.length ? ` · ${decision.envelope.decision.components.join(', ')}` : ''}`
+        ? decision.envelope.decision.renderMode === 'graphics_scene'
+          ? `graphics scene · ${decision.envelope.decision.recipe.replaceAll('_', ' ')}`
+          : `${decision.envelope.decision.renderMode === 'registry' ? 'registry components' : 'sandboxed React'}${decision.envelope.decision.components.length ? ` · ${decision.envelope.decision.components.join(', ')}` : ''}`
         : undefined,
     },
     ...(phase === 'planning' || (progress && progress.parts > 0 && parts[0]?.type === 'Screen')

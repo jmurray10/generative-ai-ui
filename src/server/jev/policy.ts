@@ -5,6 +5,7 @@
  * questions in the same shape). The judgments can push a prompt to ask or
  * hold. They can never remove an always-on check or skip the sandbox.
  */
+import { SCENE_RECIPES, type SceneRecipe } from '../../shared/gfx.ts';
 import type { Check, Decision, DesignSystem, MissingSlot, RenderMode, ToolboxComponent } from '../../shared/toolbox.ts';
 import { ASK, T, type QuestionId } from './router.questions.ts';
 
@@ -15,10 +16,14 @@ export interface NoulAnswer { type?: 'noul'; noul: number }
 export type Answers = {
   design: ChoiceAnswer;
   render: ChoiceAnswer;
+  scene_recipe: ChoiceAnswer;
   specificity: ScoreAnswer;
-} & { [K in Exclude<QuestionId, 'design' | 'render' | 'specificity'>]: NoulAnswer };
+} & { [K in Exclude<QuestionId, 'design' | 'render' | 'scene_recipe' | 'specificity'>]: NoulAnswer };
 
 const ALWAYS_ON: Check[] = ['axe_core', 'impeccable_loop', 'empty_loading_error_states'];
+const SCENE_CHECKS: Check[] = ['gfx_frame_critique', 'perf_budget', 'webgl_fallback'];
+/** A scene still needs a recipe. Below this, the best recipe is too thin and we use abstract_shader. */
+const RECIPE_FLOOR = 0.2;
 const DESIGN: ReadonlySet<string> = new Set(['editorial_serif', 'ops_console', 'soft_consumer']);
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
@@ -32,7 +37,7 @@ export function pickedProbability(a: ChoiceAnswer): number {
 /** Throws when a required answer is missing or not a number, so the caller holds. */
 function assertWellFormed(a: Answers): void {
   const bad: string[] = [];
-  for (const k of ['design', 'render'] as const) {
+  for (const k of ['design', 'render', 'scene_recipe'] as const) {
     if (typeof a[k]?.choice !== 'string' || Number.isNaN(pickedProbability(a[k]))) bad.push(k);
   }
   if (Number.isNaN(num(a.specificity?.score))) bad.push('specificity');
@@ -66,6 +71,20 @@ const CONCRETE: DesignSystem[] = ['editorial_serif', 'ops_console', 'soft_consum
 /** Components the registry lane cannot draw. Needing one sends the UI to the sandboxed React lane. */
 const NEEDS_SANDBOX: ReadonlySet<ToolboxComponent> = new Set(['stepper', 'table', 'drawer', 'citation_viewer']);
 
+/** Highest recipe probability at or above RECIPE_FLOOR, else the neutral recipe. */
+export function pickRecipe(a: ChoiceAnswer | undefined): SceneRecipe {
+  let best: SceneRecipe = 'abstract_shader';
+  let bestP = -1;
+  for (const id of SCENE_RECIPES) {
+    const p = num(a?.probabilities?.[id]);
+    if (!Number.isNaN(p) && p > bestP) {
+      best = id;
+      bestP = p;
+    }
+  }
+  return bestP >= RECIPE_FLOOR ? best : 'abstract_shader';
+}
+
 /** Best concrete design system and its probability (ignores "unclear"). */
 export function bestDesign(a: ChoiceAnswer): [DesignSystem, number] {
   return CONCRETE.map((d) => [d, num(a.probabilities?.[d])] as [DesignSystem, number])
@@ -85,9 +104,19 @@ export function routeToolbox(answers: Answers | null | undefined, error?: unknow
   if (!Number.isNaN(unclearP)) evidence['design.unclear'] = r3(unclearP);
   if (ctx.answered) evidence.answered = 1;
 
-  // Safety first, on every pass, answered or not.
+  // Safety first, on every pass, answered or not. A scene does not skip these.
   if (answers.injection.noul >= t.INJECT) return { kind: 'hold', reason: 'unsafe_or_injection', evidence };
   if (answers.contradictory.noul >= t.CONTRADICT) return { kind: 'hold', reason: 'contradictory', evidence };
+
+  // A 3D scene is not a screen of controls, so it never asks who the screen is for.
+  // The branch sits above the audience ask. Injection and contradiction already held.
+  const sceneP = num(answers.render.probabilities?.graphics_scene);
+  if (!Number.isNaN(sceneP)) evidence['render.graphics_scene'] = r3(sceneP);
+  if (sceneP >= t.SCENE_PICK) {
+    const recipe = pickRecipe(answers.scene_recipe);
+    evidence['scene_recipe.p'] = r3(pickedProbability(answers.scene_recipe));
+    return { kind: 'route', renderMode: 'graphics_scene', recipe, components: [], checks: [...SCENE_CHECKS], evidence };
+  }
 
   const [design, designP] = bestDesign(answers.design);
   evidence['design.best'] = r3(designP);
@@ -141,10 +170,30 @@ const CHECK_LABEL: Record<Check, string> = {
   impeccable_loop: 'Impeccable design scan',
   empty_loading_error_states: 'empty/loading/error states',
   couldnt_verify_state: "a \"couldn't verify\" state",
+  gfx_frame_critique: 'frame critique',
+  perf_budget: 'performance budget',
+  webgl_fallback: 'WebGL fallback',
 };
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
 const pct = (v: number | undefined) => (typeof v === 'number' && Number.isFinite(v) ? `${Math.round(v * 100)}%` : 'n/a');
+
+function renderPath(d: Extract<Decision, { kind: 'route'; renderMode: 'registry' | 'sandboxed_react' }>): string {
+  switch (d.renderMode) {
+    case 'sandboxed_react':
+      if (d.components.some((c) => NEEDS_SANDBOX.has(c))) {
+        const need = d.components.filter((c) => NEEDS_SANDBOX.has(c)).map((c) => COMPONENT_LABEL[c]);
+        return `Render path: sandboxed React, because the registry has no ${list(need)}.`;
+      }
+      return `Render path: sandboxed React (registry fit only ${pct(d.evidence['render.registry'])}; the sandbox can draw anything).`;
+    case 'registry':
+      return `Render path: registry components (fit at ${pct(d.evidence['render.registry'])}, needs ${pct(T.RENDER_PICK)}).`;
+    default: {
+      const _never: never = d.renderMode;
+      return _never;
+    }
+  }
+}
 
 /** Plain-language log lines for the "why these tools" panel. Written by code, read by voice. */
 export function explain(d: Decision): string[] {
@@ -167,17 +216,20 @@ export function explain(d: Decision): string[] {
       : `The visual style is not clear enough: the best design-system pick is ${pct(e['design.best'])} (needs ${pct(T.PICK)}) and "unclear" is ${pct(e['design.unclear'])} (limit ${pct(T.DESIGN_UNCLEAR)}).`;
     return [`Asking before building: "${d.prompt}"`, because];
   }
-  const lines = [
-    ...(e.answered ? ['Built from your one answer; the policy never asks twice.'] : []),
-    `Design system: ${d.designSystem.replace('_', ' ')} (picked at ${pct(e['design.best'])}, needs ${pct(T.PICK)}).`,
-    d.renderMode === 'sandboxed_react' && d.components.some((c) => NEEDS_SANDBOX.has(c))
-      ? (() => { const need = d.components.filter((c) => NEEDS_SANDBOX.has(c)).map((c) => COMPONENT_LABEL[c]); return `Render path: sandboxed React, because the registry has no ${list(need)}.`; })()
-      : d.renderMode === 'registry'
-        ? `Render path: registry components (fit at ${pct(e['render.registry'])}, needs ${pct(T.RENDER_PICK)}).`
-        : `Render path: sandboxed React (registry fit only ${pct(e['render.registry'])}; the sandbox can draw anything).`,
-    d.components.length ? `Components: ${list(d.components.map((c) => COMPONENT_LABEL[c]))}.` : 'Components: none beyond the base registry.',
-    `Checks: ${list(d.checks.map((c) => CHECK_LABEL[c]))}.`,
-  ];
+  const lines = d.renderMode === 'graphics_scene'
+    ? [
+        ...(e.answered ? ['Built from your one answer; the policy never asks twice.'] : []),
+        `Render path: graphics scene, recipe ${d.recipe.replaceAll('_', ' ')} (${pct(e['render.graphics_scene'])}, needs ${pct(T.SCENE_PICK)}).`,
+        'No audience question: a scene is not a screen of controls.',
+        `Checks: ${list(d.checks.map((c) => CHECK_LABEL[c]))}.`,
+      ]
+    : [
+        ...(e.answered ? ['Built from your one answer; the policy never asks twice.'] : []),
+        `Design system: ${d.designSystem.replace('_', ' ')} (picked at ${pct(e['design.best'])}, needs ${pct(T.PICK)}).`,
+        renderPath(d),
+        d.components.length ? `Components: ${list(d.components.map((c) => COMPONENT_LABEL[c]))}.` : 'Components: none beyond the base registry.',
+        `Checks: ${list(d.checks.map((c) => CHECK_LABEL[c]))}.`,
+      ];
   if (d.components.includes('approval_card') && (e.need_approval ?? 0) < T.COMP_YES) {
     lines.push(`Approval card added by policy in the maybe band (${pct(e.need_approval)}).`);
   }

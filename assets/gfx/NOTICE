@@ -1,0 +1,13 @@
+Graphics assets for the scene lane.
+
+Packaged at runtime, not stored in this directory:
+- @pmndrs/assets 1.7.0, license CC0-1.0 (https://github.com/pmndrs/assets).
+  Its HDRIs are Poly Haven captures, resized and converted by that package.
+  Poly Haven: https://polyhaven.com/license (CC0). Credit Poly Haven when you show a frame.
+
+Files you add under this directory must be CC0 or an equivalent public-domain
+dedication. Record the source URL and license in MANIFEST.json before adding
+one. Do not add CC-BY-NC, Khronos sample models, or other non-commercial assets.
+
+The kit does not hotlink dl.polyhaven.org. Copying a small CC0 set onto the
+static origin (scripts/gfx-static.mjs) is the target path.

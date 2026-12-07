@@ -109,6 +109,9 @@ games, canvas/SVG drawing, custom visuals)
       import { FaBolt } from 'react-icons/fa'), hls.js, framer-motion, recharts, d3,
       three, @react-three/fiber, @dnd-kit/core, @dnd-kit/sortable, gsap,
       react-markdown, date-fns, canvas-confetti, clsx, zustand.
+      A request that is mainly a 3D scene is routed to the graphics scene lane and
+      does not use this prompt. A small 3D chart or illustration inside an app stays
+      here; three remains available for that.
     • LIVE DATA: an artifact MAY fetch() public, CORS-enabled APIs for real data —
       e.g. api.open-meteo.com (weather), api.coingecko.com (crypto), api.github.com.
       Show a loading state and handle errors. (It still cannot read the shared state

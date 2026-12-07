@@ -9,7 +9,8 @@ import { Q } from './jev/router.questions.ts';
 const yes = (p: number) => ({ type: 'noul', noul: p });
 const mockAnswers = {
   design: { type: 'choice', choice: 'soft_consumer', probabilities: { editorial_serif: 0.04, ops_console: 0.06, soft_consumer: 0.86, unclear: 0.04 }, confidence: 0.8 },
-  render: { type: 'choice', choice: 'registry', probabilities: { registry: 0.8, sandboxed_react: 0.15, unclear: 0.05 }, confidence: 0.8 },
+  render: { type: 'choice', choice: 'registry', probabilities: { registry: 0.8, sandboxed_react: 0.15, graphics_scene: 0.05 }, confidence: 0.8 },
+  scene_recipe: { type: 'choice', choice: 'none', probabilities: { none: 0.8, city_street: 0.04, landscape: 0.04, product_hero: 0.03, interior: 0.03, space: 0.03, abstract_shader: 0.03 }, confidence: 0.8 },
   specificity: { type: 'score', score: 1.8, probabilities: { 0: 0.05, 1: 0.1, 2: 0.85 } },
   need_stepper: yes(0.93), need_table: yes(0.1), need_drawer: yes(0.1), need_citations: yes(0.2), need_approval: yes(0.81), async_data: yes(0.1),
   miss_audience: yes(0.1), miss_data: yes(0.1), miss_action: yes(0.1), injection: yes(0.01), contradictory: yes(0.02),

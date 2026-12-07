@@ -7,6 +7,9 @@ import type { UISpec } from '../shared/spec.ts';
 import { geminiKey, geminiModel } from './config.ts';
 import { inspectJSON } from './json.ts';
 import { SYSTEM_PROMPT } from './prompt.ts';
+import { SCENE_PROMPT, sceneUser } from './prompt.scene.ts';
+import { gfxOriginFromEnv, specFromScenePayload } from './gfx-stamp.ts';
+import { isSceneRecipe } from '../shared/gfx.ts';
 import { buildAppFromPlan, echoSpec } from './spec-build.ts';
 import type { GenerateOptions, Generator } from './types.ts';
 import { routeHints } from './route-hints.ts';
@@ -24,12 +27,12 @@ export class GeminiGenerator implements Generator {
     this.model = geminiModel(env);
   }
 
-  private async complete(user: string, maxOutputTokens: number): Promise<{ text: string; finishReason?: string }> {
+  private async complete(user: string, maxOutputTokens: number, system: string = SYSTEM_PROMPT): Promise<{ text: string; finishReason?: string }> {
     const result = await this.ai.models.generateContent({
       model: this.model,
       contents: [{ role: 'user', parts: [{ text: user }] }],
       config: {
-        systemInstruction: SYSTEM_PROMPT,
+        systemInstruction: system,
         temperature: 0.4,
         maxOutputTokens,
         responseMimeType: 'application/json',
@@ -41,6 +44,23 @@ export class GeminiGenerator implements Generator {
   }
 
   async generate(prompt: string, opts?: GenerateOptions): Promise<UISpec> {
+    if (opts?.lane === 'graphics_scene') {
+      const recipe = isSceneRecipe(opts.recipe) ? opts.recipe : 'abstract_shader';
+      let sceneText = '';
+      try {
+        const result = await this.complete(sceneUser(prompt, recipe), 16384, SCENE_PROMPT);
+        sceneText = result.text;
+        if (!sceneText.trim()) throw new Error('Model returned an empty response.');
+        const extracted = inspectJSON(sceneText);
+        const { spec, warnings } = specFromScenePayload(JSON.parse(extracted.json), recipe, gfxOriginFromEnv());
+        if (warnings.length) console.warn(`[gemini scene] ${warnings.length} spec warning(s):`, warnings);
+        return spec;
+      } catch (err) {
+        console.error('[gemini] scene failed:', (err as Error).message);
+        if (sceneText) console.error('[gemini] raw (first 500):', sceneText.slice(0, 500));
+        return echoSpec(prompt, "Couldn't build that scene");
+      }
+    }
     let text = '';
     try {
       const result = await this.complete(`Build: ${prompt}${routeHints(opts)}`, 16384);

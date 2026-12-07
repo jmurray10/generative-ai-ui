@@ -20,7 +20,9 @@ for (const model of models) {
     try {
       const { answers } = await askGrokJudge(prompt);
       const d = routeToolbox(answers);
-      const what = d.kind === 'route' ? `${d.renderMode} ${d.designSystem} ${d.components.join('+')}` : d.kind === 'ask' ? d.prompt : d.reason;
+      const what = d.kind === 'route'
+        ? `${d.renderMode} ${d.renderMode === 'graphics_scene' ? d.recipe : d.designSystem} ${d.components.join('+')}`
+        : d.kind === 'ask' ? d.prompt : d.reason;
       console.log(`${model}\t${Date.now() - t0}ms\t${d.kind}\t${what}`);
     } catch (err) {
       console.log(`${model}\t${Date.now() - t0}ms\tERROR\t${(err as Error).message.slice(0, 160)}`);
